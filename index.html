@@ -1463,12 +1463,16 @@ async function revalidarSesion() {
         // Sesión sigue siendo la activa: solo actualizamos el estado
         // si cambió (ej. "prueba" -> "completo" tras una compra).
         const estadoAnterior = sesion.estado;
+const productosNuevos = (data.productos || '').toString();
+const productosAnteriores = (sesion.productos || '').toString();
 
-        if (estado && estado !== estadoAnterior) {
-            const nuevaSesion = {
-                ...sesion,
-                estado: estado,
-                expira: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
+if ((estado && estado !== estadoAnterior) || productosNuevos !== productosAnteriores) {
+    const nuevaSesion = {
+        ...sesion,
+        estado: estado,
+        productos: productosNuevos,
+        expira: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
+    };
             };
             localStorage.setItem('dg_sesion', JSON.stringify(nuevaSesion));
             _lastEstado = estado;
