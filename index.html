@@ -1473,7 +1473,6 @@ if ((estado && estado !== estadoAnterior) || productosNuevos !== productosAnteri
         productos: productosNuevos,
         expira: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
     };
-            };
             localStorage.setItem('dg_sesion', JSON.stringify(nuevaSesion));
             _lastEstado = estado;
 
