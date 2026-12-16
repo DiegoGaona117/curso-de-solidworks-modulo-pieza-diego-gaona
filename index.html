@@ -806,46 +806,25 @@ body.light {
 
 // ── BOTÓN COMPRAR (solo usuarios de prueba) ──────────────────
 function renderBotonComprar() {
-    const existing = document.getElementById('btnComprarFloat');
-    const sesion = localStorage.getItem('dg_sesion');
+    const existente = document.getElementById('barraPrueba');
 
-    if (!sesion) {
-        if (existing) existing.remove();
+    if (getSessionEstado() !== 'prueba') {
+        if (existente) existente.remove();
         return;
     }
-    try {
-        const { estado } = JSON.parse(sesion);
-        if (estado === 'prueba') {
-            if (existing) return; // ya está visible, no duplicar
-            const btn = document.createElement('a');
-            btn.id = 'btnComprarFloat';
-            btn.href = 'https://wa.me/5214621579719?text=Hola,%20quiero%20inscribirme%20al%20curso.';
-            btn.target = '_blank';
-            btn.textContent = '🔓 Comprar curso completo';
-            btn.style.cssText = `
-                position: fixed;
-                bottom: 24px;
-                right: 24px;
-                background: #f97316;
-                color: #fff;
-                font-family: 'Sora', sans-serif;
-                font-size: 14px;
-                font-weight: 600;
-                padding: 12px 20px;
-                border-radius: 10px;
-                text-decoration: none;
-                box-shadow: 0 4px 16px rgba(249,115,22,0.4);
-                z-index: 9999;
-                transition: opacity 0.15s;
-            `;
-            btn.onmouseover = () => btn.style.opacity = '0.85';
-            btn.onmouseout  = () => btn.style.opacity = '1';
-            document.body.appendChild(btn);
-        } else {
-            // Ya no está en "prueba" (p.ej. pasó a "completo") → quitar el botón si existía
-            if (existing) existing.remove();
-        }
-    } catch {}
+    if (existente) return;
+
+    const barra = document.createElement('div');
+    barra.id = 'barraPrueba';
+    barra.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:8px 14px;background:var(--surface2);font-size:13px;text-align:center;flex-shrink:0;';
+    barra.innerHTML = `
+        <span><strong>Estás en tu prueba gratis.</strong> Más de 19,000 alumnos y 500 certificados CSWA.</span>
+        <a href="https://wa.me/5214621579719?text=Hola,%20quiero%20inscribirme%20al%20curso."
+           target="_blank"
+           style="background:#f97316;color:#fff;font-weight:600;padding:8px 16px;border-radius:8px;text-decoration:none;">
+            Comprar curso completo
+        </a>`;
+    document.querySelector('.layout').before(barra);
 }
 renderBotonComprar();
 
