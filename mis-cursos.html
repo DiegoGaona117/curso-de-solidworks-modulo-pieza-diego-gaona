@@ -874,7 +874,7 @@
             const raw = localStorage.getItem('dg_sesion');
             if (!raw || raw === 'Removido') return;
             const datos = JSON.parse(raw);
-            if (!datos || datos.estado === 'removido') return;
+            if (!datos || String(datos.estado || '').trim().toLowerCase() !== 'completo') return;
             if (datos.expira && Date.now() > Number(datos.expira)) return;
             document.write('<style>#hero-oferta{display:none}</style>');
         } catch (e) { /* si falla, se deja visible y el JS de abajo decide */ }
@@ -1130,7 +1130,7 @@
     btn.classList.toggle('activa', !!sesion);
     texto.textContent = sesion ? '🔓 Cerrar sesión' : '🔒 Iniciar sesión';
 
-    const mostrarOferta = !sesion || sesion.estado === 'removido';
+    const mostrarOferta = !sesion || String(sesion.estado || '').trim().toLowerCase() !== 'completo';
     if (oferta) oferta.style.display = mostrarOferta ? 'block' : 'none';
 }
 
