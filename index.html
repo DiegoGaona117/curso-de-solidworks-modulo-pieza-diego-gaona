@@ -922,6 +922,10 @@ function isLessonFree(lesson) {
     return FREE_SECTIONS.includes(lesson.section);
 }
 
+    function puedeCompletar(idx) {
+    return sesionValida() || isLessonFree(lessons[idx]);
+}
+
 const lessons = [
     // Introducción al curso
     { id:0,   title:"Crear mi primer documento",                              dur:"0:46",  section:"Introducción al curso",              type:"video", videoUrl:"https://drive.google.com/file/d/1ebXikG2g7HHJErZ2XeiKnZRzaIK6UyaM/preview", pdfUrl:null },
@@ -1501,7 +1505,7 @@ let autoCompleteTimer = null;
 
 function startAutoComplete(idx) {
     clearTimeout(autoCompleteTimer);
-    if (completed.has(idx)) return;
+    if (completed.has(idx) || !puedeCompletar(idx)) return;
     if (lessons[idx].type === 'pdf') {
         autoCompleteTimer = setTimeout(() => {
             if (currentIdx === idx && !completed.has(idx)) {
@@ -1528,6 +1532,7 @@ function navigate(idx) {
 }
 
 function toggleDone(idx) {
+    if (!puedeCompletar(idx)) { navigate(idx); return; } // muestra la oferta
     completed.has(idx) ? completed.delete(idx) : completed.add(idx);
     saveState();
     renderSidebar();
@@ -1557,7 +1562,7 @@ document.getElementById('btnPrev').addEventListener('click', () => {
 });
 
 document.getElementById('btnNext').addEventListener('click', () => {
-    completed.add(currentIdx);
+    if (puedeCompletar(currentIdx)) completed.add(currentIdx);
     saveState();
     if (currentIdx < lessons.length - 1) {
         navigate(currentIdx + 1);
@@ -1607,7 +1612,7 @@ document.getElementById('btnFloatPrev').addEventListener('click', () => {
 });
 
 document.getElementById('btnFloatNext').addEventListener('click', () => {
-    completed.add(currentIdx);
+    if (puedeCompletar(currentIdx)) completed.add(currentIdx);
     saveState();
     if (currentIdx < lessons.length - 1) {
         navigate(currentIdx + 1);
