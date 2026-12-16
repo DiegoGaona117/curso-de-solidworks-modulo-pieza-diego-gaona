@@ -1114,7 +1114,7 @@
 
         try {
             const datos = JSON.parse(raw);
-            if (!datos || datos.estado === "removido") return null;
+            if (!datos) return null;
             if (datos.expira && Date.now() > Number(datos.expira)) return null;
             return datos;
         } catch (e) {
@@ -1123,21 +1123,17 @@
     }
 
     function actualizarBotonSesion() {
-        const sesion = leerSesion();
-        const btn = document.getElementById('btn-sesion');
-        const texto = document.getElementById('btn-sesion-texto');
-        const oferta = document.getElementById('hero-oferta');
+    const sesion = leerSesion();
+    const btn = document.getElementById('btn-sesion');
+    const texto = document.getElementById('btn-sesion-texto');
+    const oferta = document.getElementById('hero-oferta');
 
-        if (sesion) {
-            btn.classList.add('activa');
-            texto.textContent = '🔓 Cerrar sesión';
-            if (oferta) oferta.style.display = 'none';
-        } else {
-            btn.classList.remove('activa');
-            texto.textContent = '🔒 Iniciar sesión';
-            if (oferta) oferta.style.display = 'block';
-        }
-    }
+    btn.classList.toggle('activa', !!sesion);
+    texto.textContent = sesion ? '🔓 Cerrar sesión' : '🔒 Iniciar sesión';
+
+    const mostrarOferta = !sesion || sesion.estado === 'removido';
+    if (oferta) oferta.style.display = mostrarOferta ? 'block' : 'none';
+}
 
     function clicBotonSesion() {
         if (leerSesion()) {
