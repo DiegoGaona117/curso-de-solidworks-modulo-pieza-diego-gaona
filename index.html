@@ -818,7 +818,7 @@ function renderBotonComprar() {
     barra.id = 'barraPrueba';
     barra.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:8px 14px;background:var(--surface2);font-size:13px;text-align:center;flex-shrink:0;';
     barra.innerHTML = `
-        <span><strong>Tu prueba dura 7 días.</strong> Quédate con el curso por $1,799 MXN, pago único. Más de 19,000 alumnos.</span>
+        <span><strong>Tu prueba dura 7 días.</strong> Acceso a todos los módulos por $375 MXN, pago único. Más de 19,000 alumnos.</span>
         <a href="https://wa.me/5214621579719?text=Hola,%20quiero%20inscribirme%20al%20curso."
            target="_blank"
            style="background:#f97316;color:#fff;font-weight:600;padding:8px 16px;border-radius:8px;text-decoration:none;">
@@ -861,7 +861,7 @@ function sesionValida() {
 
 function renderPaywall(el) {
     const estado = getSessionEstado();
-    const wa = 'https://wa.me/5214621579719?text=Hola,%20quiero%20el%20curso%20completo%20por%20%241799.';
+    const wa = 'https://wa.me/5214621579719?text=Hola,%20quiero%20el%20curso%20completo%20por%20%24375.';
 
     // ── Oferta para quien ya terminó su acceso ──
     if (estado === 'removido') {
@@ -897,9 +897,9 @@ function renderPaywall(el) {
                     ${bonus.map(b => `<span style="font-size:12px;padding:5px 10px;border-radius:99px;background:var(--surface2);border:1px solid var(--border2);">${b}</span>`).join('')}
                 </div>
 
-                <p style="font-size:13px;color:var(--text-dim);margin-bottom:18px;">232+ lecciones · 3 exámenes CSWA · Acompañamiento por WhatsApp</p>
+                <p style="font-size:13px;color:var(--text-dim);margin-bottom:18px;">232+ lecciones · 3 exámenes CSWA · Aprende a tu ritmo</p>
 
-                <div style="font-size:40px;font-weight:600;letter-spacing:-0.03em;">$1,799 <span style="font-size:16px;color:var(--text-dim);">MXN</span></div>
+                <div style="font-size:40px;font-weight:600;letter-spacing:-0.03em;">$375 <span style="font-size:16px;color:var(--text-dim);">MXN</span></div>
                 <div style="font-size:13px;color:var(--text-dim);margin-bottom:18px;">Pago único · acceso de por vida</div>
 
                 <a href="${wa}" target="_blank" class="paywall-btn-buy">🚀 Quiero todo el curso</a>
