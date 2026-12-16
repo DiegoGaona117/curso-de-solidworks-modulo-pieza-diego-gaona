@@ -862,17 +862,40 @@ function sesionValida() {
 // ── PAYWALL ──────────────────────────────────────────────────
 function renderPaywall(el) {
     const estado = getSessionEstado();
+    const wa = 'https://wa.me/5214621579719?text=Hola,%20quiero%20inscribirme%20al%20curso.';
 
+    // ── Tarjeta para quien ya terminó su acceso ──
+    if (estado === 'removido') {
+        const avance = completed.size > 1
+            ? `<div style="display:inline-block;background:#10b98120;color:var(--green);font-size:13px;font-weight:600;padding:6px 14px;border-radius:99px;margin-bottom:18px;">✓ ${completed.size} clases completadas</div>`
+            : '';
+
+        el.innerHTML = `
+            <div style="max-width:440px;margin:20px auto;background:var(--surface);border:1px solid var(--border2);border-top:4px solid var(--orange);border-radius:16px;padding:32px 28px;text-align:center;">
+                ${avance}
+                <h2 class="paywall-title">Tu acceso ha terminado</h2>
+                <p style="font-size:14px;color:var(--text-dim);margin-bottom:22px;">Continúa donde te quedaste.</p>
+
+                <div style="font-size:38px;font-weight:600;letter-spacing:-0.03em;">$1,799 <span style="font-size:16px;color:var(--text-dim);">MXN</span></div>
+                <div style="font-size:13px;color:var(--text-dim);margin-bottom:22px;">Pago único</div>
+
+                <div style="text-align:left;font-size:14px;line-height:2;border-top:1px solid var(--border2);padding-top:16px;margin-bottom:22px;">
+                    ✅ Más de 230 lecciones con ejercicios<br>
+                    ✅ Preparación para la certificación CSWA<br>
+                    ✅ Más de 19,000 alumnos y 500 certificados
+                </div>
+
+                <a href="${wa}" target="_blank" class="paywall-btn-buy">🚀 Quiero continuar</a>
+                <a href="${wa}" target="_blank" class="paywall-btn-login">¿Ya pagaste? Escríbeme por WhatsApp</a>
+            </div>`;
+        return;
+    }
+
+    // ── Visitantes y demás casos ──
     const mensajes = {
-        prueba:   { titulo: 'Tu acceso de prueba ha terminado',       sub: 'Adquiere el curso completo para seguir aprendiendo.' },
-        removido: {
-    titulo: 'Tu acceso ha terminado',
-    sub: (completed.size > 1 ? `Ya completaste ${completed.size} clases y tu avance está guardado. ` : '')
-       + 'Sigue con el curso por $1,799 MXN, pago único. Más de 500 alumnos ya se certificaron CSWA. Si ya pagaste, escríbeme por WhatsApp.'
-},
-        null:     { titulo: 'Este contenido es para estudiantes',      sub: 'Accede al curso completo con más de 230 lecciones, ejercicios prácticos y preparación para la certificación CSWA.' },
+        prueba: { titulo: 'Tu acceso de prueba ha terminado', sub: 'Adquiere el curso completo para seguir aprendiendo.' },
+        null:   { titulo: 'Este contenido es para estudiantes', sub: 'Accede al curso completo con más de 230 lecciones, ejercicios prácticos y preparación para la certificación CSWA.' },
     };
-
     const { titulo, sub } = mensajes[estado] ?? mensajes[null];
 
     el.innerHTML = `
@@ -880,13 +903,8 @@ function renderPaywall(el) {
             <div class="paywall-icon">🔒</div>
             <h2 class="paywall-title">${titulo}</h2>
             <p class="paywall-sub">${sub}</p>
-            <a href="https://wa.me/5214621579719?text=Hola,%20quiero%20inscribirme%20al%20curso."
-               target="_blank" class="paywall-btn-buy">
-                🚀 Comprar curso completo
-            </a>
-            ${!estado ? `<a href="https://diegogaona117.github.io/login/" class="paywall-btn-login">
-                Ya tengo cuenta → Iniciar sesión
-            </a>` : ''}
+            <a href="${wa}" target="_blank" class="paywall-btn-buy">🚀 Comprar curso completo</a>
+            ${!estado ? `<a href="https://diegogaona117.github.io/login/" class="paywall-btn-login">Ya tengo cuenta → Iniciar sesión</a>` : ''}
         </div>`;
 }
 
