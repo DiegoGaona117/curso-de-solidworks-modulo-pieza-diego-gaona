@@ -1405,8 +1405,7 @@ async function revalidarSesion() {
         const sesion = JSON.parse(raw);
         if (!sesion.email) return; // sesión antigua sin email guardado
 
-        // Sesión guardada antes del sistema de código de seguridad:
-        // ya no es válida por definición, se cierra directo.
+        // Sesión guardada antes del sistema de código de seguridad
         if (!sesion.codigo) {
             cerrarSesionForzada('Tu sesión ya no es válida. Inicia sesión de nuevo.');
             return;
@@ -1426,32 +1425,24 @@ async function revalidarSesion() {
             return;
         }
 
-        const estado = (data.estado || '').toString().trim().toLowerCase();
-
-        if (!data.sesionValida || estado === 'removido') {
-            // El código ya no coincide (alguien más inició sesión con
-            // este correo desde entonces) o el acceso fue removido.
-            cerrarSesionForzada(
-                !data.sesionValida
-                    ? 'Tu sesión se abrió en otro dispositivo. Inicia sesión de nuevo.'
-                    : 'Tu acceso fue removido.'
-            );
+        if (!data.sesionValida) {
+            cerrarSesionForzada('Tu sesión se abrió en otro dispositivo. Inicia sesión de nuevo.');
             return;
         }
 
-        // Sesión sigue siendo la activa: solo actualizamos el estado
-        // si cambió (ej. "prueba" -> "completo" tras una compra).
+        // "removido" ya no cierra la sesión: solo se actualiza el estado
+        const estado = (data.estado || '').toString().trim().toLowerCase();
         const estadoAnterior = sesion.estado;
-const productosNuevos = (data.productos || '').toString();
-const productosAnteriores = (sesion.productos || '').toString();
+        const productosNuevos = (data.productos || '').toString();
+        const productosAnteriores = (sesion.productos || '').toString();
 
-if ((estado && estado !== estadoAnterior) || productosNuevos !== productosAnteriores) {
-    const nuevaSesion = {
-        ...sesion,
-        estado: estado,
-        productos: productosNuevos,
-        expira: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
-    };
+        if ((estado && estado !== estadoAnterior) || productosNuevos !== productosAnteriores) {
+            const nuevaSesion = {
+                ...sesion,
+                estado: estado,
+                productos: productosNuevos,
+                expira: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
+            };
             localStorage.setItem('dg_sesion', JSON.stringify(nuevaSesion));
             _lastEstado = estado;
 
@@ -1470,7 +1461,6 @@ if ((estado && estado !== estadoAnterior) || productosNuevos !== productosAnteri
         _revalidando = false;
     }
 }
-
 // Revalidar al cargar la página
 revalidarSesion();
 
