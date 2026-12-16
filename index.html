@@ -859,34 +859,51 @@ function sesionValida() {
     return false;
 }
 
-// ── PAYWALL ──────────────────────────────────────────────────
 function renderPaywall(el) {
     const estado = getSessionEstado();
-    const wa = 'https://wa.me/5214621579719?text=Hola,%20quiero%20inscribirme%20al%20curso.';
+    const wa = 'https://wa.me/5214621579719?text=Hola,%20quiero%20el%20curso%20completo%20por%20%241799.';
 
-    // ── Tarjeta para quien ya terminó su acceso ──
+    // ── Oferta para quien ya terminó su acceso ──
     if (estado === 'removido') {
+        const img = 'https://static.wixstatic.com/media/32c95b_';
+        const modulos = [
+            ['Modelado 3D',    'b3183dd44b384957a103bc6d70991c48~mv2.webp'],
+            ['Planos 2D',      'd9041b1606a148ce99f60096c4c40597~mv2.webp'],
+            ['Ensambles',      '6e8b28671a22438d83ee7dc289bbd44e~mv2.webp'],
+            ['Simulador CSWA', '8912d1c812b54b9798b69fe6ac7bf1ae~mv2.webp']
+        ];
+        const bonus = ['+200 planos PDF', 'Brazo robótico', 'Bote de basura', 'Visualize', 'FreeCad'];
+
         const avance = completed.size > 1
-            ? `<div style="display:inline-block;background:#10b98120;color:var(--green);font-size:13px;font-weight:600;padding:6px 14px;border-radius:99px;margin-bottom:18px;">✓ ${completed.size} clases completadas</div>`
+            ? `<div style="display:inline-block;background:#10b98120;color:var(--green);font-size:13px;font-weight:600;padding:6px 14px;border-radius:99px;margin-bottom:14px;">✓ Ya llevas ${completed.size} clases</div>`
             : '';
 
         el.innerHTML = `
-            <div style="max-width:440px;margin:20px auto;background:var(--surface);border:1px solid var(--border2);border-top:4px solid var(--orange);border-radius:16px;padding:32px 28px;text-align:center;">
+            <div style="max-width:640px;margin:0 auto;background:var(--surface);border:1px solid #f9731650;border-radius:18px;padding:28px 22px;text-align:center;box-shadow:0 12px 40px rgba(249,115,22,0.18);">
                 ${avance}
-                <h2 class="paywall-title">Tu acceso ha terminado</h2>
-                <p style="font-size:14px;color:var(--text-dim);margin-bottom:22px;">Continúa donde te quedaste.</p>
+                <h2 class="paywall-title">No te quedes a la mitad</h2>
+                <p style="font-size:14px;color:var(--text-dim);margin-bottom:22px;">Tu acceso terminó. Esto es lo que te espera con el curso completo:</p>
 
-                <div style="font-size:38px;font-weight:600;letter-spacing:-0.03em;">$1,799 <span style="font-size:16px;color:var(--text-dim);">MXN</span></div>
-                <div style="font-size:13px;color:var(--text-dim);margin-bottom:22px;">Pago único</div>
-
-                <div style="text-align:left;font-size:14px;line-height:2;border-top:1px solid var(--border2);padding-top:16px;margin-bottom:22px;">
-                    ✅ Más de 230 lecciones con ejercicios<br>
-                    ✅ Preparación para la certificación CSWA<br>
-                    ✅ Más de 19,000 alumnos y 500 certificados
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px;">
+                    ${modulos.map(([nombre, archivo], i) => `
+                        <div style="background:var(--surface2);border-radius:10px;overflow:hidden;">
+                            <img src="${img}${archivo}" alt="${nombre}" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;">
+                            <div style="padding:8px;font-size:12px;font-weight:600;">${i + 1}. ${nombre}</div>
+                        </div>`).join('')}
                 </div>
 
-                <a href="${wa}" target="_blank" class="paywall-btn-buy">🚀 Quiero continuar</a>
-                <a href="${wa}" target="_blank" class="paywall-btn-login">¿Ya pagaste? Escríbeme por WhatsApp</a>
+                <div style="font-size:12px;font-weight:600;color:var(--orange);margin-bottom:8px;">🎁 BONUS INCLUIDOS</div>
+                <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:18px;">
+                    ${bonus.map(b => `<span style="font-size:12px;padding:5px 10px;border-radius:99px;background:var(--surface2);border:1px solid var(--border2);">${b}</span>`).join('')}
+                </div>
+
+                <p style="font-size:13px;color:var(--text-dim);margin-bottom:18px;">232+ lecciones · 3 exámenes CSWA · Acompañamiento por WhatsApp</p>
+
+                <div style="font-size:40px;font-weight:600;letter-spacing:-0.03em;">$1,799 <span style="font-size:16px;color:var(--text-dim);">MXN</span></div>
+                <div style="font-size:13px;color:var(--text-dim);margin-bottom:18px;">Pago único · acceso de por vida</div>
+
+                <a href="${wa}" target="_blank" class="paywall-btn-buy">🚀 Quiero todo el curso</a>
+                <a href="${wa}" target="_blank" class="paywall-btn-login">¿Ya pagaste? Escríbeme</a>
             </div>`;
         return;
     }
@@ -894,7 +911,7 @@ function renderPaywall(el) {
     // ── Visitantes y demás casos ──
     const mensajes = {
         prueba: { titulo: 'Tu acceso de prueba ha terminado', sub: 'Adquiere el curso completo para seguir aprendiendo.' },
-        null:   { titulo: 'Este contenido es para estudiantes', sub: 'Accede al curso completo con más de 230 lecciones, ejercicios prácticos y preparación para la certificación CSWA.' },
+        null:   { titulo: 'Este contenido es para estudiantes', sub: 'Accede al curso completo con más de 232 lecciones, ejercicios prácticos y preparación para la certificación CSWA.' },
     };
     const { titulo, sub } = mensajes[estado] ?? mensajes[null];
 
@@ -907,7 +924,6 @@ function renderPaywall(el) {
             ${!estado ? `<a href="https://diegogaona117.github.io/login/" class="paywall-btn-login">Ya tengo cuenta → Iniciar sesión</a>` : ''}
         </div>`;
 }
-
 // ── LECCIONES GRATUITAS ──────────────────────────────────────
 const FREE_SECTIONS = ['Introducción al curso', 'Práctica 1'];
 
