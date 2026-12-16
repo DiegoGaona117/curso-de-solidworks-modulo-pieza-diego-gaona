@@ -874,55 +874,96 @@ renderBotonComprar();
 // ============================================================
 // BLOQUE 15 — SESIÓN
 // ============================================================
+const MODULO_ID = 'freecad';
+
 function getSessionEstado() {
     try {
         const raw = localStorage.getItem('dg_sesion');
         if (!raw) return null;
         const { estado, expira } = JSON.parse(raw);
         if (expira && Date.now() > expira) return null;
-        return estado || null;
+        return (estado || '').toString().trim().toLowerCase() || null;
     } catch {
         return null;
     }
 }
 
-function sesionValida() {
-    const estado = getSessionEstado();
-    return estado === 'activo' || estado === 'completo';
+function getProductos() {
+    try {
+        const raw = localStorage.getItem('dg_sesion');
+        if (!raw) return [];
+        let p = JSON.parse(raw).productos || [];
+        if (typeof p === 'string') p = p.split(',');
+        return p.map(x => String(x).trim().toLowerCase()).filter(Boolean);
+    } catch {
+        return [];
+    }
 }
 
-// ============================================================
-// BLOQUE 16 — PAYWALL RENDER
-// ============================================================
+function sesionValida() {
+    const estado = getSessionEstado();
+    if (estado === 'activo' || estado === 'completo' || estado === 'prueba') return true;
+    if (estado === 'parcial') return getProductos().includes(MODULO_ID);
+    return false;
+}
+
 function renderPaywall(el) {
     const estado = getSessionEstado();
+    const termino = estado === 'removido';
+    const wa = 'https://wa.me/5214621579719?text=Hola,%20quiero%20el%20curso%20completo%20por%20%24375.';
 
-    const mensajes = {
-        prueba:   { titulo: 'Tu acceso de prueba ha terminado',       sub: 'Adquiere el curso completo para seguir aprendiendo.' },
-        removido: { titulo: 'Tu acceso fue revocado',                  sub: 'Si crees que esto es un error, contáctanos.' },
-        null:     { titulo: 'Este contenido es para estudiantes',      sub: 'Accede al curso completo con más de 230 lecciones, ejercicios prácticos y preparación para la certificación CSWA.' },
-    };
+    const img = 'https://static.wixstatic.com/media/32c95b_';
+    const modulos = [
+        ['Modelado 3D',    'b3183dd44b384957a103bc6d70991c48~mv2.webp'],
+        ['Planos 2D',      'd9041b1606a148ce99f60096c4c40597~mv2.webp'],
+        ['Ensambles',      '6e8b28671a22438d83ee7dc289bbd44e~mv2.webp'],
+        ['Simulador CSWA', '8912d1c812b54b9798b69fe6ac7bf1ae~mv2.webp']
+    ];
+    const bonus = ['+200 planos PDF', 'Brazo robótico', 'Bote de basura', 'Visualize', 'FreeCad'];
 
-    const { titulo, sub } = mensajes[estado] ?? mensajes[null];
+    const titulo = termino ? 'No te quedes a la mitad' : 'Aprende SolidWorks de cero a CSWA';
+    const sub = termino
+        ? 'Tu acceso terminó. Esto es lo que te espera con el curso completo:'
+        : 'Esta clase es parte del curso completo. Esto es lo que incluye:';
+
+    const avance = termino && completed.size > 1
+        ? `<div style="display:inline-block;background:#10b98120;color:var(--green);font-size:13px;font-weight:600;padding:6px 14px;border-radius:99px;margin-bottom:14px;">✓ Ya llevas ${completed.size} clases</div>`
+        : '';
+
+    const enlaceFinal = termino
+        ? `<a href="https://wa.me/5214621579719?text=Hola,%20ya%20realicé%20mi%20pago%20y%20mi%20acceso%20sigue%20bloqueado.%20Mi%20correo%20es:%20" target="_blank" class="paywall-btn-login">¿Ya pagaste? Escríbeme</a>`
+        : `<a href="https://diegogaona117.github.io/login/" class="paywall-btn-login">Ya tengo cuenta → Iniciar sesión</a>`;
 
     el.innerHTML = `
-        <div class="paywall">
-            <div class="paywall-icon">🔒</div>
+        <div style="max-width:640px;margin:0 auto;background:var(--surface);border:1px solid #f9731650;border-radius:18px;padding:28px 22px;text-align:center;box-shadow:0 12px 40px rgba(249,115,22,0.18);">
+            ${avance}
             <h2 class="paywall-title">${titulo}</h2>
-            <p class="paywall-sub">${sub}</p>
-            <a href="https://wa.me/5214621579719?text=Hola,%20quiero%20inscribirme%20al%20curso."
-               target="_blank" class="paywall-btn-buy">
-                🚀 Comprar curso completo
-            </a>
-            ${!estado ? `<a href="https://diegogaona117.github.io/login/" class="paywall-btn-login">
-                Ya tengo cuenta → Iniciar sesión
-            </a>` : ''}
+            <p style="font-size:14px;color:var(--text-dim);margin-bottom:22px;">${sub}</p>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px;">
+                ${modulos.map(([nombre, archivo], i) => `
+                    <div style="background:var(--surface2);border-radius:10px;overflow:hidden;">
+                        <img src="${img}${archivo}" alt="${nombre}" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;">
+                        <div style="padding:8px;font-size:12px;font-weight:600;">${i + 1}. ${nombre}</div>
+                    </div>`).join('')}
+            </div>
+
+            <div style="font-size:12px;font-weight:600;color:var(--orange);margin-bottom:8px;">🎁 BONUS INCLUIDOS</div>
+            <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:18px;">
+                ${bonus.map(b => `<span style="font-size:12px;padding:5px 10px;border-radius:99px;background:var(--surface2);border:1px solid var(--border2);">${b}</span>`).join('')}
+            </div>
+
+            <p style="font-size:13px;color:var(--text-dim);margin-bottom:18px;">232+ lecciones · 3 exámenes CSWA · Aprende a tu ritmo</p>
+
+            <div style="font-size:18px;color:var(--text-dim);"><s>$999 MXN</s></div>
+<div style="font-size:40px;font-weight:600;color:var(--green);">$375 <span style="font-size:16px;">MXN</span></div>
+<div style="font-size:13px;color:var(--text-dim);margin-bottom:18px;">Con descuento · pago único · acceso de por vida</div>
+
+            <a href="${wa}" target="_blank" class="paywall-btn-buy">🚀 Quiero todo el curso</a>
+            ${enlaceFinal}
         </div>`;
 }
 
-// ============================================================
-// BLOQUE 17 — LECCIONES GRATUITAS
-// ============================================================
 const FREE_SECTIONS = ['Vista previa gratuita'];
 
 function isLessonFree(lesson) {
@@ -1402,8 +1443,7 @@ async function revalidarSesion() {
         const sesion = JSON.parse(raw);
         if (!sesion.email) return; // sesión antigua sin email guardado
 
-        // Sesión guardada antes del sistema de código de seguridad:
-        // ya no es válida por definición, se cierra directo.
+        // Sesión guardada antes del sistema de código de seguridad
         if (!sesion.codigo) {
             cerrarSesionForzada('Tu sesión ya no es válida. Inicia sesión de nuevo.');
             return;
@@ -1423,25 +1463,22 @@ async function revalidarSesion() {
             return;
         }
 
-        const estado = (data.estado || '').toString().trim().toLowerCase();
-
-        if (!data.sesionValida) { // 'removido' ya no cierra la sesión
-            // El código ya no coincide (alguien más inició sesión con
-            // este correo desde entonces) o el acceso fue removido.
-            cerrarSesionForzada(
-                'Tu sesión se abrió en otro dispositivo. Inicia sesión de nuevo.'
-            );
+        if (!data.sesionValida) {
+            cerrarSesionForzada('Tu sesión se abrió en otro dispositivo. Inicia sesión de nuevo.');
             return;
         }
 
-        // Sesión sigue siendo la activa: solo actualizamos el estado
-        // si cambió (ej. "prueba" -> "completo" tras una compra).
+        // "removido" ya no cierra la sesión: solo se actualiza el estado
+        const estado = (data.estado || '').toString().trim().toLowerCase();
         const estadoAnterior = sesion.estado;
+        const productosNuevos = (data.productos || '').toString();
+        const productosAnteriores = (sesion.productos || '').toString();
 
-        if (estado && estado !== estadoAnterior) {
+        if ((estado && estado !== estadoAnterior) || productosNuevos !== productosAnteriores) {
             const nuevaSesion = {
                 ...sesion,
                 estado: estado,
+                productos: productosNuevos,
                 expira: Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
             };
             localStorage.setItem('dg_sesion', JSON.stringify(nuevaSesion));
