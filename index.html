@@ -915,22 +915,6 @@ function renderPaywall(el) {
         </div>`;
 }
 
-    // ── Visitantes y demás casos ──
-    const mensajes = {
-        prueba: { titulo: 'Tu acceso de prueba ha terminado', sub: 'Adquiere el curso completo para seguir aprendiendo.' },
-        null:   { titulo: 'Este contenido es para estudiantes', sub: 'Accede al curso completo con más de 232 lecciones, ejercicios prácticos y preparación para la certificación CSWA.' },
-    };
-    const { titulo, sub } = mensajes[estado] ?? mensajes[null];
-
-    el.innerHTML = `
-        <div class="paywall">
-            <div class="paywall-icon">🔒</div>
-            <h2 class="paywall-title">${titulo}</h2>
-            <p class="paywall-sub">${sub}</p>
-            <a href="${wa}" target="_blank" class="paywall-btn-buy">🚀 Comprar curso completo</a>
-            ${!estado ? `<a href="https://diegogaona117.github.io/login/" class="paywall-btn-login">Ya tengo cuenta → Iniciar sesión</a>` : ''}
-        </div>`;
-}
 // ── LECCIONES GRATUITAS ──────────────────────────────────────
 const FREE_SECTIONS = ['Introducción al curso', 'Práctica 1'];
 
