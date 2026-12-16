@@ -1425,13 +1425,11 @@ async function revalidarSesion() {
 
         const estado = (data.estado || '').toString().trim().toLowerCase();
 
-        if (!data.sesionValida || estado === 'removido') {
+        if (!data.sesionValida) { // 'removido' ya no cierra la sesión
             // El código ya no coincide (alguien más inició sesión con
             // este correo desde entonces) o el acceso fue removido.
             cerrarSesionForzada(
-                !data.sesionValida
-                    ? 'Tu sesión se abrió en otro dispositivo. Inicia sesión de nuevo.'
-                    : 'Tu acceso fue removido.'
+                'Tu sesión se abrió en otro dispositivo. Inicia sesión de nuevo.'
             );
             return;
         }
