@@ -1183,7 +1183,7 @@
         const data = await res.json();
         const estado = (data.estado || '').toString().trim().toLowerCase();
 
-        const sigueValida = data.ok && data.sesionValida && estado !== 'removido';
+        const sigueValida = data.ok && data.sesionValida;
         if (!sigueValida) cerrarSesion();
     } catch (e) {
         console.error('No se pudo revalidar la sesión:', e);
