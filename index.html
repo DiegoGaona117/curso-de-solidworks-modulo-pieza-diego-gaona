@@ -875,7 +875,7 @@ function getProductos() {
 
 function sesionValida() {
     const estado = getSessionEstado();
-    if (estado === 'activo' || estado === 'completo') return true;
+    if (estado === 'activo' || estado === 'completo' || estado === 'prueba') return true;
     if (estado === 'parcial') return getProductos().includes(MODULO_ID);
     return false;
 }
