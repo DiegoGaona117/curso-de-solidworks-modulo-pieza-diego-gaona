@@ -865,7 +865,11 @@ function renderPaywall(el) {
 
     const mensajes = {
         prueba:   { titulo: 'Tu acceso de prueba ha terminado',       sub: 'Adquiere el curso completo para seguir aprendiendo.' },
-        removido: { titulo: 'Tu acceso ha terminado', sub: 'Adquiere el curso completo para seguir aprendiendo. Si ya pagaste, escríbeme por WhatsApp.' },
+        removido: {
+    titulo: 'Tu acceso ha terminado',
+    sub: (completed.size > 1 ? `Ya completaste ${completed.size} clases y tu avance está guardado. ` : '')
+       + 'Sigue con el curso por $1,799 MXN, pago único. Más de 500 alumnos ya se certificaron CSWA. Si ya pagaste, escríbeme por WhatsApp.'
+},
         null:     { titulo: 'Este contenido es para estudiantes',      sub: 'Accede al curso completo con más de 230 lecciones, ejercicios prácticos y preparación para la certificación CSWA.' },
     };
 
