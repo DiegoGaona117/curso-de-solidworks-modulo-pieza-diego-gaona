@@ -775,46 +775,27 @@ body.light {
 
 <script>
 
+// ── BOTÓN COMPRAR (solo usuarios de prueba) ──────────────────
 function renderBotonComprar() {
-    const existing = document.getElementById('btnComprarFloat');
-    const sesion = localStorage.getItem('dg_sesion');
+    const existente = document.getElementById('barraPrueba');
 
-    if (!sesion) {
-        if (existing) existing.remove();
+    if (getSessionEstado() !== 'prueba') {
+        if (existente) existente.remove();
         return;
     }
-    try {
-        const { estado } = JSON.parse(sesion);
-        if (estado === 'prueba') {
-            if (existing) return;
-            const btn = document.createElement('a');
-            btn.id = 'btnComprarFloat';
-            btn.href = 'https://wa.me/5214621579719?text=Hola,%20quiero%20inscribirme%20al%20curso.';
-            btn.target = '_blank';
-            btn.textContent = '🔓 Comprar curso completo';
-            btn.style.cssText = `
-                position: fixed;
-                bottom: 24px;
-                right: 24px;
-                background: #f97316;
-                color: #fff;
-                font-family: 'Sora', sans-serif;
-                font-size: 14px;
-                font-weight: 600;
-                padding: 12px 20px;
-                border-radius: 10px;
-                text-decoration: none;
-                box-shadow: 0 4px 16px rgba(249,115,22,0.4);
-                z-index: 9999;
-                transition: opacity 0.15s;
-            `;
-            btn.onmouseover = () => btn.style.opacity = '0.85';
-            btn.onmouseout  = () => btn.style.opacity = '1';
-            document.body.appendChild(btn);
-        } else {
-            if (existing) existing.remove();
-        }
-    } catch {}
+    if (existente) return;
+
+    const barra = document.createElement('div');
+    barra.id = 'barraPrueba';
+    barra.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:8px 14px;background:var(--surface2);font-size:13px;text-align:center;flex-shrink:0;';
+    barra.innerHTML = `
+        <span><strong>Tu prueba dura 7 días.</strong> Acceso a todos los módulos por $375 MXN, pago único. Más de 19,000 alumnos.</span>
+        <a href="https://wa.me/5214621579719?text=Hola,%20quiero%20inscribirme%20al%20curso."
+           target="_blank"
+           style="background:#f97316;color:#fff;font-weight:600;padding:8px 16px;border-radius:8px;text-decoration:none;">
+            Comprar curso completo
+        </a>`;
+    document.querySelector('.layout').before(barra);
 }
 renderBotonComprar();
 
@@ -824,26 +805,85 @@ function getSessionEstado() {
         if (!raw) return null;
         const { estado, expira } = JSON.parse(raw);
         if (expira && Date.now() > expira) return null;
-        return estado || null;
+        return (estado || '').toString().trim().toLowerCase() || null;
     } catch {
         return null;
     }
 }
 
+function getProductos() {
+    try {
+        const raw = localStorage.getItem('dg_sesion');
+        if (!raw) return [];
+        let p = JSON.parse(raw).productos || [];
+        if (typeof p === 'string') p = p.split(',');
+        return p.map(x => String(x).trim().toLowerCase()).filter(Boolean);
+    } catch {
+        return [];
+    }
+}
+
 function sesionValida() {
     const estado = getSessionEstado();
-    return estado === 'activo' || estado === 'completo';
+    if (estado === 'activo' || estado === 'completo' || estado === 'prueba') return true;
+    if (estado === 'parcial') return getProductos().includes(MODULO_ID);
+    return false;
 }
 
 function renderPaywall(el) {
     const estado = getSessionEstado();
+    const wa = 'https://wa.me/5214621579719?text=Hola,%20quiero%20el%20curso%20completo%20por%20%24375.';
 
+    // ── Oferta para quien ya terminó su acceso ──
+    if (estado === 'removido') {
+        const img = 'https://static.wixstatic.com/media/32c95b_';
+        const modulos = [
+            ['Modelado 3D',    'b3183dd44b384957a103bc6d70991c48~mv2.webp'],
+            ['Planos 2D',      'd9041b1606a148ce99f60096c4c40597~mv2.webp'],
+            ['Ensambles',      '6e8b28671a22438d83ee7dc289bbd44e~mv2.webp'],
+            ['Simulador CSWA', '8912d1c812b54b9798b69fe6ac7bf1ae~mv2.webp']
+        ];
+        const bonus = ['+200 planos PDF', 'Brazo robótico', 'Bote de basura', 'Visualize', 'FreeCad'];
+
+        const avance = completed.size > 1
+            ? `<div style="display:inline-block;background:#10b98120;color:var(--green);font-size:13px;font-weight:600;padding:6px 14px;border-radius:99px;margin-bottom:14px;">✓ Ya llevas ${completed.size} clases</div>`
+            : '';
+
+        el.innerHTML = `
+            <div style="max-width:640px;margin:0 auto;background:var(--surface);border:1px solid #f9731650;border-radius:18px;padding:28px 22px;text-align:center;box-shadow:0 12px 40px rgba(249,115,22,0.18);">
+                ${avance}
+                <h2 class="paywall-title">No te quedes a la mitad</h2>
+                <p style="font-size:14px;color:var(--text-dim);margin-bottom:22px;">Tu acceso terminó. Esto es lo que te espera con el curso completo:</p>
+
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px;">
+                    ${modulos.map(([nombre, archivo], i) => `
+                        <div style="background:var(--surface2);border-radius:10px;overflow:hidden;">
+                            <img src="${img}${archivo}" alt="${nombre}" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;">
+                            <div style="padding:8px;font-size:12px;font-weight:600;">${i + 1}. ${nombre}</div>
+                        </div>`).join('')}
+                </div>
+
+                <div style="font-size:12px;font-weight:600;color:var(--orange);margin-bottom:8px;">🎁 BONUS INCLUIDOS</div>
+                <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-bottom:18px;">
+                    ${bonus.map(b => `<span style="font-size:12px;padding:5px 10px;border-radius:99px;background:var(--surface2);border:1px solid var(--border2);">${b}</span>`).join('')}
+                </div>
+
+                <p style="font-size:13px;color:var(--text-dim);margin-bottom:18px;">232+ lecciones · 3 exámenes CSWA · Aprende a tu ritmo</p>
+
+                <div style="font-size:40px;font-weight:600;letter-spacing:-0.03em;">$375 <span style="font-size:16px;color:var(--text-dim);">MXN</span></div>
+                <div style="font-size:13px;color:var(--text-dim);margin-bottom:18px;">Pago único · acceso de por vida</div>
+
+                <a href="${wa}" target="_blank" class="paywall-btn-buy">🚀 Quiero todo el curso</a>
+                <a href="https://wa.me/5214621579719?text=Hola,%20ya%20realicé%20mi%20pago%20y%20mi%20acceso%20sigue%20bloqueado.%20Mi%20correo%20es:%20" target="_blank" class="paywall-btn-login">¿Ya pagaste? Escríbeme</a>
+            </div>`;
+        return;
+    }
+
+    // ── Visitantes y demás casos ──
     const mensajes = {
-        prueba:   { titulo: 'Tu acceso de prueba ha terminado',       sub: 'Adquiere el curso completo para seguir aprendiendo.' },
-        removido: { titulo: 'Tu acceso fue revocado',                  sub: 'Si crees que esto es un error, contáctanos.' },
-        null:     { titulo: 'Este contenido es para estudiantes',      sub: 'Accede al curso completo con más de 230 lecciones, ejercicios prácticos y preparación para la certificación CSWA.' },
+        prueba: { titulo: 'Tu acceso de prueba ha terminado', sub: 'Adquiere el curso completo para seguir aprendiendo.' },
+        null:   { titulo: 'Este contenido es para estudiantes', sub: 'Accede al curso completo con más de 232 lecciones, ejercicios prácticos y preparación para la certificación CSWA.' },
     };
-
     const { titulo, sub } = mensajes[estado] ?? mensajes[null];
 
     el.innerHTML = `
@@ -851,16 +891,10 @@ function renderPaywall(el) {
             <div class="paywall-icon">🔒</div>
             <h2 class="paywall-title">${titulo}</h2>
             <p class="paywall-sub">${sub}</p>
-            <a href="https://wa.me/5214621579719?text=Hola,%20quiero%20inscribirme%20al%20curso."
-               target="_blank" class="paywall-btn-buy">
-                🚀 Comprar curso completo
-            </a>
-            ${!estado ? `<a href="https://diegogaona117.github.io/login/" class="paywall-btn-login">
-                Ya tengo cuenta → Iniciar sesión
-            </a>` : ''}
+            <a href="${wa}" target="_blank" class="paywall-btn-buy">🚀 Comprar curso completo</a>
+            ${!estado ? `<a href="https://diegogaona117.github.io/login/" class="paywall-btn-login">Ya tengo cuenta → Iniciar sesión</a>` : ''}
         </div>`;
 }
-
 const FREE_SECTIONS = [];
 
 function isLessonFree(lesson) {
