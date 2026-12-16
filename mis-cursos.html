@@ -1158,13 +1158,12 @@
     //  correo después). Si ya no coincide, cierra sesión aquí
     //  mismo aunque el localStorage local siga "vigente".
     // ─────────────────────────────────────────────────────────
-    async function revalidarSesionServidor() {
+   async function revalidarSesionServidor() {
     const sesion = leerSesion();
     if (!sesion || !sesion.email) return; // no hay sesión, nada que validar
 
     if (!sesion.codigo) {
-        // Sesión de antes del sistema de código de seguridad:
-        // ya no es válida por definición, se cierra.
+        // Sesión anterior al código de seguridad: se cierra
         cerrarSesion();
         return;
     }
@@ -1177,20 +1176,27 @@
 
         const res  = await fetch(url);
         const data = await res.json();
-        const estado = (data.estado || '').toString().trim().toLowerCase();
 
-        const sigueValida = data.ok && data.sesionValida;
-        if (!sigueValida) cerrarSesion();
+        if (!data.ok || !data.sesionValida) {
+            cerrarSesion();
+            return;
+        }
+
+        // "removido" conserva la sesión; solo se actualiza el estado
+        const estado = (data.estado || '').toString().trim().toLowerCase();
+        const productos = (data.productos || '').toString();
+        localStorage.setItem(SESION_KEY, JSON.stringify({ ...sesion, estado, productos }));
+        actualizarBotonSesion();
     } catch (e) {
         console.error('No se pudo revalidar la sesión:', e);
     }
 }
-    document.addEventListener('DOMContentLoaded', () => {
-        actualizarBotonSesion();
-        revalidarSesionServidor();                          // al cargar la página
-        setInterval(revalidarSesionServidor, REVALIDAR_CADA_MS); // y cada 5 minutos mientras esté abierta
-    });
 
+    document.addEventListener('DOMContentLoaded', () => {
+    actualizarBotonSesion();
+    revalidarSesionServidor();                               // al cargar
+    setInterval(revalidarSesionServidor, REVALIDAR_CADA_MS); // cada 5 minutos
+});
     /* ═══════════════ DESCARGA ACCESO DIRECTO ═══════════════ */
 function descargarAcceso() {
     const html = `<!DOCTYPE html>
