@@ -758,5 +758,90 @@ footer a:hover { color: var(--text-secondary); }
     if (e.key === 'Enter') enviar();
   });
 </script>
+  <!-- ============================================================
+     MODO CUPÓN — pega este bloque justo ANTES de </body>,
+     después del <script> que ya tienes en la página.
+     Sin ?cupon=... en la URL no hace nada (sigue la prueba de 5 días).
+     Usa la constante WEBHOOK_GS y las clases que ya existen.
+     ============================================================ -->
+<script>
+(function () {
+  var cupon = (new URLSearchParams(location.search).get('cupon') || '').replace(/\D/g, '');
+  if (!cupon) return;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $('form-wrap');
+  form.style.display = 'none';
+  document.querySelector('.eyebrow').textContent = 'Activación de curso';
+  document.querySelector('h1').textContent = 'Activa tu curso completo';
+  document.querySelector('.sub').textContent = 'Estamos verificando tu pago…';
+
+  var box = document.createElement('div');
+  box.className = 'form-wrap';
+  box.setAttribute('role', 'status');
+  box.innerHTML =
+    '<p class="sub" id="cup-msg">Verificando tu cupón…</p>' +
+    '<div id="cup-form" style="display:none;margin-top:14px">' +
+      '<div class="input-row">' +
+        '<input type="email" id="cup-email" class="email-input" placeholder="tucorreo@gmail.com" autocomplete="email" inputmode="email" aria-label="Correo de Gmail">' +
+        '<button class="btn" id="cup-btn" type="button">Da clic aquí para activar tu curso</button>' +
+      '</div>' +
+      '<div class="field-error" id="cup-err" role="alert"></div>' +
+      '<div class="form-note"><span class="note-tag">Solo Gmail</span> Usa este correo para entrar al curso.</div>' +
+    '</div>';
+  form.parentNode.insertBefore(box, form);
+
+  function llamar(params) {
+    return fetch(WEBHOOK_GS + '?' + new URLSearchParams(params))
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, mensaje: 'No se pudo conectar. Intenta de nuevo.' }; });
+  }
+  function error(t) { var e = $('cup-err'); e.textContent = t; e.style.display = t ? 'block' : 'none'; }
+  function enlace(texto, href, esBoton) {
+    var a = document.createElement('a');
+    a.href = href; a.textContent = texto;
+    if (esBoton) { a.className = 'btn'; a.style.cssText = 'display:block;text-align:center;text-decoration:none;margin-top:14px'; }
+    else { a.style.cssText = 'display:block;margin-top:10px;font-weight:700;color:var(--accent)'; }
+    $('cup-msg').parentNode.appendChild(a);
+  }
+
+  llamar({ action: 'validarCupon', cupon: cupon }).then(function (d) {
+    if (d.ok) {
+      document.querySelector('.sub').textContent = 'Escribe el correo de Gmail con el que vas a entrar al curso.';
+      $('cup-msg').textContent = '¡Tu pago está confirmado!';
+      $('cup-form').style.display = 'block';
+    } else {
+      document.querySelector('.sub').textContent = '';
+      $('cup-msg').textContent = d.mensaje || 'Este cupón no es válido.';
+      enlace('Iniciar sesión', 'https://diegogaona117.github.io/login/', false);
+      enlace('Escríbeme por WhatsApp', 'https://wa.me/5214621579719', false);
+    }
+  });
+
+  $('cup-btn').onclick = function () {
+    var email = $('cup-email').value.trim().toLowerCase();
+    if (!/^[a-z0-9._%+\-]+@gmail\.com$/.test(email)) return error('Escribe un correo @gmail.com válido.');
+    error('');
+    var b = this;
+    b.disabled = true; b.textContent = 'Activando…';
+    llamar({ action: 'activarCupon', cupon: cupon, email: email }).then(function (d) {
+      if (d.ok) {
+        $('cup-form').style.display = 'none';
+        document.querySelector('.sub').textContent = '';
+        $('cup-msg').textContent = d.mensaje || '¡Listo! Tu curso está activado.';
+        enlace('Iniciar sesión', 'https://diegogaona117.github.io/login/', true);
+      } else {
+        error(d.mensaje || 'No se pudo activar.');
+        b.disabled = false; b.textContent = 'Da clic aquí para activar tu curso';
+      }
+    });
+  };
+
+  // Enter activa el cupón y no dispara el formulario de prueba
+  $('cup-email').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.stopPropagation(); $('cup-btn').click(); }
+  });
+})();
+</script>
 </body>
 </html>
