@@ -16,7 +16,7 @@
 
 body{
   font-family:'Sora',system-ui,sans-serif;
-  font-size:15px;            /* tamaño normal del texto */
+  font-size:14px;            /* tamaño normal del texto */
   line-height:1.6;
   color:#f3f4f6;
   background:#111827;
@@ -25,17 +25,17 @@ body{
 main{max-width:520px;margin:0 auto}
 
 /* ---------- Títulos y textos (más pequeños) ---------- */
-.marca{font-size:14px;font-weight:700;text-align:center;margin-bottom:14px}
+.marca{font-size:13px;font-weight:700;text-align:center;margin-bottom:14px}
 .marca span{color:#fb923c}
 
-h1{font-size:20px;line-height:1.3;text-align:center}
-h2{font-size:16px;margin-bottom:8px}
+h1{font-size:18px;line-height:1.3;text-align:center}
+h2{font-size:15px;margin-bottom:8px}
 
-.dim{color:#b6c0d1;font-size:13px}
+.dim{color:#b6c0d1;font-size:12px}
 .centro{text-align:center}
 
 .precio{text-align:center;margin:8px 0}
-.precio strong{font-size:24px;color:#34d399;margin-left:8px}
+.precio strong{font-size:21px;color:#34d399;margin-left:8px}
 
 
 /* ---------- Cada paso es una caja ---------- */
@@ -45,7 +45,7 @@ h2{font-size:16px;margin-bottom:8px}
 input{
   width:100%;height:46px;margin:10px 0;padding:0 14px;
   border-radius:10px;border:1px solid #ffffff2b;
-  background:#111827;color:#fff;font:15px 'Sora',sans-serif;
+  background:#111827;color:#fff;font:16px 'Sora',sans-serif; /* 16px evita el zoom automático en iPhone */
 }
 input:focus{outline:2px solid #60a5fa}
 
@@ -53,7 +53,7 @@ button,.btn{
   display:block;width:100%;min-height:46px;padding:12px;
   border:0;border-radius:10px;
   background:#3b82f6;color:#fff;
-  font:600 15px 'Sora',sans-serif;
+  font:600 14px 'Sora',sans-serif;
   text-align:center;text-decoration:none;cursor:pointer;
 }
 #pagar{background:#009ee3}
@@ -71,9 +71,9 @@ button:disabled{opacity:.6;cursor:wait}
   padding:12px;margin-bottom:10px;overflow-wrap:anywhere;
 }
 .avatar{
-  width:40px;height:40px;flex-shrink:0;border-radius:50%;
+  width:36px;height:36px;flex-shrink:0;border-radius:50%;
   background:#3b82f6;display:grid;place-items:center;
-  font-size:17px;font-weight:700;
+  font-size:15px;font-weight:700;
 }
 
 /* ---------- Mensajes y enlaces ---------- */
@@ -115,11 +115,9 @@ a{color:#93c5fd}
 
   <!-- PASO 2: pagar -->
   <section class="paso">
-    <h2>2. Paga tu curso</h2>
-    <div class="video" id="video" hidden><iframe allowfullscreen title="Cómo pagar"></iframe></div>
-    <p style="margin-bottom:12px">Al terminar el pago, guarda tu <strong>número de referencia</strong>. Lo necesitas en el paso 3.</p>
+    <h2>2. Mira el video de cómo hacer tu pago</h2>
+    <div class="video" id="video" hidden style="margin-bottom:14px"><iframe allowfullscreen title="Cómo pagar"></iframe></div>
     <a class="btn" id="pagar" target="_blank" rel="noopener">Pagar con Mercado Pago</a>
-    <p class="dim centro" style="margin-top:10px">🔒 El pago se hace en Mercado Pago. Aquí no pedimos datos de tarjeta.</p>
   </section>
 
   <!-- PASO 3: activar -->
