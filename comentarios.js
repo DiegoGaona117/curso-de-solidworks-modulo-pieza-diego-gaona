@@ -38,6 +38,9 @@
 .cm-txt{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 .cm-resp{margin-top:8px;padding:8px 10px;border-left:3px solid var(--orange,#f97316);background:var(--surface2,#1a1e28);border-radius:0 8px 8px 0;font-size:13px}
 .cm-resp strong{display:block;font-size:12px;color:var(--orange,#f97316);margin-bottom:2px}
+.cm-del{background:none;border:0;padding:4px 0 0;margin-top:2px;color:var(--text-dim,#9ca3af);font:12px 'Sora',sans-serif;text-decoration:underline;cursor:pointer}
+.cm-del:hover{color:#f87171}
+.cm-del:disabled{opacity:.5;cursor:wait}
 .cm-back{display:none;position:fixed;inset:0;background:#00000080;z-index:110}
 .cm-back.on{display:block}
 @media(min-width:769px){.cm-back{display:none!important}}
@@ -139,7 +142,7 @@
       });
     }
 
-    function pintar(lista) {
+    function pintar(lista, admin) {
       var box = $('cmList');
       box.textContent = '';
       if (!lista.length) { box.appendChild(el('p', 'cm-vacio', 'Aún no hay comentarios. ¡Sé el primero!')); return; }
@@ -151,6 +154,21 @@
         var body = el('div', 'cm-body');
         body.appendChild(el('div', 'cm-meta', (c.esMio ? 'Tú · ' : '') + hace(c.fecha)));
         body.appendChild(el('div', 'cm-txt', c.texto));
+        if (c.esMio || admin) {
+          var del = el('button', 'cm-del', 'Eliminar');
+          del.type = 'button';
+          del.addEventListener('click', function () {
+            if (!window.confirm('¿Eliminar este comentario?')) return;
+            var ses = sesion();
+            if (!ses) { compEmail = null; cargar(); return; }
+            del.disabled = true;
+            api({ action: 'borrarComentario', email: ses.email, codigo: ses.codigo, id: c.id, fecha: c.fecha }).then(function (d) {
+              if (d.ok) cargar();
+              else { del.disabled = false; window.alert(d.mensaje || 'No se pudo eliminar.'); }
+            });
+          });
+          body.appendChild(del);
+        }
         if (c.respuesta) {
           var r = el('div', 'cm-resp');
           r.appendChild(el('strong', null, 'Diego Gaona'));
@@ -174,7 +192,7 @@
           box.appendChild(el('p', 'cm-vacio', d.mensaje || 'No se pudieron cargar los comentarios.'));
           return;
         }
-        pintar(d.comentarios || []);
+        pintar(d.comentarios || [], !!d.admin);
       });
     }
 
