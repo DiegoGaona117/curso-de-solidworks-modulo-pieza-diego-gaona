@@ -758,210 +758,110 @@ footer a:hover { color: var(--text-secondary); }
     if (e.key === 'Enter') enviar();
   });
 </script>
-/* ============================================================
-   CUPONES DE ACCESO  —  archivo NUEVO en tu Apps Script: cupones.gs
-   - Manda el correo con el cupón cuando hay una compra aprobada
-   - Valida el cupón (existe, approved, no usado)
-   - Activa: marca "Activado por", alumno "completo" y acceso a Drive
-   ============================================================ */
+<!-- ============================================================
+     MODO CUPÓN — pega este bloque justo ANTES de </body>,
+     después del <script> que ya tienes en la página.
+     Sin ?cupon=... en la URL no hace nada (sigue la prueba de 5 días).
+     Usa la constante WEBHOOK_GS y las clases que ya existen.
+     ============================================================ -->
+<script>
+(function () {
+  var cupon = (new URLSearchParams(location.search).get('cupon') || '').replace(/\D/g, '');
+  if (!cupon) return;
 
-const CUP = {
-  HOJA_PAGOS: 'Mercado Pago',
-  ESTADO_COMPLETO: 'completo',
-  CARPETAS: [                        // IDs de las carpetas de Drive de TODOS los módulos
-    '147YT5LtznEu5ArPsoMVCxvWZ017zK-uR'   // Visualize
-    // , 'ID_modelado', 'ID_planos', 'ID_ensambles', 'ID_cswa'
-  ],
-  MONTO_MIN: 0,                      // ⚠ cambia a 375 cuando termines de probar (tu fila de prueba vale 0.16)
-  URL_ACTIVAR: 'https://diegogaona117.github.io/curso-de-solidworks-modulo-pieza-diego-gaona/inscripcion.html',
-  WHATSAPP: 'https://wa.me/5214621579719',
-  MAX_FALLOS_CORREO: 5,
-  MAX_FALLOS_GLOBAL: 300,
-  BLOQUEO_SEG: 300                   // 5 minutos
-};
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $('form-wrap');
+  form.style.display = 'none';
+  // Modo cupón: página simple, sin cifras ni lista de módulos
+  document.querySelectorAll('.trust, .includes-label, .includes-list').forEach(function (el) {
+    el.style.display = 'none';
+  });
+  document.querySelector('.eyebrow').textContent = 'Activación de curso';
+  document.querySelector('h1').textContent = 'Activa tu curso completo';
+  document.querySelector('.sub').textContent = 'Estamos verificando tu pago…';
 
-/* ---------- Ruta: llámala al inicio de tu doGet(e) ---------- */
-function cuponesRuta_(e) {
-  const p = (e && e.parameter) || {};
-  let out = null;
-  if (p.action === 'validarCupon') out = cupValidar_(p.cupon);
-  else if (p.action === 'activarCupon') out = cupActivar_(p.email, p.cupon);
-  else if (p.action === 'enviarPendientes') {
-    const clave = PropertiesService.getScriptProperties().getProperty('CLAVE_MAKE');
-    out = (clave && p.clave === clave) ? cupEnviarPendientes_() : { ok: false, mensaje: 'No autorizado' };
+  var box = document.createElement('div');
+  box.className = 'form-wrap';
+  box.setAttribute('role', 'status');
+  box.innerHTML =
+    '<p class="sub" id="cup-msg">Verificando tu cupón…</p>' +
+    '<div id="cup-form" style="display:none;margin-top:14px">' +
+      '<div style="display:flex;flex-direction:column;gap:10px">' +
+        '<input type="email" id="cup-email" class="email-input" placeholder="tucorreo@gmail.com" autocomplete="email" inputmode="email" aria-label="Correo de Gmail">' +
+        '<input type="email" id="cup-email2" class="email-input" placeholder="Repite tu correo de Gmail" autocomplete="off" inputmode="email" aria-label="Repite tu correo de Gmail">' +
+        '<button class="btn" id="cup-btn" type="button">Da clic aquí para activar tu curso</button>' +
+      '</div>' +
+      '<div class="field-error" id="cup-err" role="alert"></div>' +
+      '<div class="form-note"><span class="note-tag">Solo Gmail</span> Usa este correo para entrar al curso.</div>' +
+    '</div>';
+  form.parentNode.insertBefore(box, form);
+
+  function llamar(params) {
+    return fetch(WEBHOOK_GS + '?' + new URLSearchParams(params))
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, mensaje: 'No se pudo conectar. Intenta de nuevo.' }; });
   }
-  if (!out) return null;
-  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
-}
-
-/* Para un disparador por tiempo (opcional, respaldo de Make) */
-function enviarPendientesCupones() { cupEnviarPendientes_(); }
-
-/* ---------- Hoja de pagos ---------- */
-// Usa SHEET_ID, SHEET_NAME, COL_* y buscarUsuario() de tu script de login
-function cupSS_() { return SpreadsheetApp.openById(SHEET_ID); }
-
-function cupPagos_() {
-  const sh = cupSS_().getSheetByName(CUP.HOJA_PAGOS);
-  const vals = sh.getDataRange().getDisplayValues();
-  const h = vals[0].map(x => String(x).trim().toLowerCase());
-  return { sh, vals, h };
-}
-
-function cupBuscar_(ref) {
-  if (!ref || ref.length < 6) return null;
-  const p = cupPagos_();
-  const cRef = p.h.indexOf('referencia');
-  const cConv = p.h.findIndex(x => x.indexOf('conversi') === 0);
-  const cVal = p.h.indexOf('valor');
-  const cAct = p.h.indexOf('activado por');
-  if (cRef < 0 || cConv < 0 || cVal < 0 || cAct < 0) throw new Error('Faltan columnas en la hoja de pagos');
-  for (let i = 1; i < p.vals.length; i++) {
-    if (String(p.vals[i][cRef]).replace(/\D/g, '') !== ref) continue;
-    const monto = parseFloat(String(p.vals[i][cVal]).replace(/[^0-9.]/g, '')) || 0;
-    return {
-      sh: p.sh, fila: i + 1, cAct,
-      activado: String(p.vals[i][cAct]).trim().toLowerCase(),
-      aprobado: String(p.vals[i][cConv]).trim().toLowerCase() === 'approved' && monto >= CUP.MONTO_MIN
-    };
+  function error(t) { var e = $('cup-err'); e.textContent = t; e.style.display = t ? 'block' : 'none'; }
+  function enlace(texto, href, esBoton) {
+    var a = document.createElement('a');
+    a.href = href; a.textContent = texto;
+    if (esBoton) { a.className = 'btn'; a.style.cssText = 'display:block;text-align:center;text-decoration:none;margin-top:14px'; }
+    else { a.style.cssText = 'display:block;margin-top:10px;font-weight:700;color:var(--accent)'; }
+    $('cup-msg').parentNode.appendChild(a);
   }
-  return null;
-}
 
-/* ---------- Límite de intentos: 5 por correo / 30 global, 5 min ---------- */
-function cupBloqueado_(email) {
-  const c = CacheService.getScriptCache();
-  if (Number(c.get('f:g') || 0) >= CUP.MAX_FALLOS_GLOBAL) return true;
-  return !!email && Number(c.get('f:' + email) || 0) >= CUP.MAX_FALLOS_CORREO;
-}
-function cupFallo_(email) {
-  const c = CacheService.getScriptCache();
-  ['f:g'].concat(email ? ['f:' + email] : []).forEach(k =>
-    c.put(k, String(Number(c.get(k) || 0) + 1), CUP.BLOQUEO_SEG));
-}
-const CUP_BLOQ = { ok: false, mensaje: 'Demasiados intentos. Espera 5 minutos e intenta de nuevo.' };
-
-/* ---------- Validar y activar ---------- */
-function cupValidar_(cupon) {
-  if (cupBloqueado_('')) return CUP_BLOQ;
-  const r = cupBuscar_(String(cupon || '').replace(/\D/g, ''));
-  if (r && r.aprobado && !r.activado) return { ok: true };
-  cupFallo_('');
-  return { ok: false, mensaje: 'Este cupón no es válido o ya fue usado. Si ya lo activaste, inicia sesión.' };
-}
-
-function cupActivar_(email, cupon) {
-  email = String(email || '').trim().toLowerCase();
-  const ref = String(cupon || '').replace(/\D/g, '');
-  if (!/^[a-z0-9._%+\-]+@gmail\.com$/.test(email)) return { ok: false, mensaje: 'Escribe un correo @gmail.com válido.' };
-  if (cupBloqueado_(email)) return CUP_BLOQ;
-
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const r = cupBuscar_(ref);
-    if (r && r.aprobado && r.activado === email) {
-      return { ok: true, mensaje: 'Tu curso ya estaba activado. Inicia sesión con ese correo.' };
+  llamar({ action: 'validarCupon', cupon: cupon }).then(function (d) {
+    if (d.ok) {
+      document.querySelector('.sub').textContent = 'Escribe el correo de Gmail con el que vas a entrar al curso.';
+      $('cup-msg').textContent = '¡Tu pago está confirmado!';
+      $('cup-form').style.display = 'block';
+    } else {
+      document.querySelector('.sub').textContent = '';
+      $('cup-msg').textContent = d.mensaje || 'Este cupón no es válido.';
+      enlace('Iniciar sesión', 'https://diegogaona117.github.io/login/', false);
+      enlace('Escríbeme por WhatsApp', 'https://wa.me/5214621579719', false);
     }
-    if (!r || !r.aprobado || r.activado) {
-      cupFallo_(email);
-      return { ok: false, mensaje: 'Este cupón no es válido o ya fue usado.' };
-    }
-    r.sh.getRange(r.fila, r.cAct + 1).setValue(email);     // reserva el cupón
-    let codigo = null;
-    try {
-      codigo = cupAlumno_(email);
-      CUP.CARPETAS.forEach(id => DriveApp.getFolderById(id).addViewer(email));
-    } catch (err) {
-      r.sh.getRange(r.fila, r.cAct + 1).setValue('');      // libera el cupón si algo falló
-      console.error(err);
-      return { ok: false, mensaje: 'Hubo un problema al activar. Intenta de nuevo o escríbeme por WhatsApp.' };
-    }
-    return {
-      ok: true,
-      estado: CUP.ESTADO_COMPLETO,
-      codigo: codigo || undefined,   // con código = sesión iniciada, sin pasar por el login
-      mensaje: codigo ? '¡Listo! Entrando a tu curso…' : '¡Listo! Tu curso está activado. Inicia sesión con ' + email
-    };
-  } finally {
-    lock.releaseLock();
-  }
-}
+  });
 
-/* Crea o actualiza al alumno como "completo" en "Lista de alumnos".
-   Devuelve un código de sesión (columna K) SOLO si es una cuenta nueva o que
-   nunca había iniciado sesión; así quien lo escriba no puede tomar la sesión
-   de un alumno que ya existe. En ese caso devuelve null y debe iniciar sesión normal. */
-function cupAlumno_(email) {
-  const sheet = cupSS_().getSheetByName(SHEET_NAME);
-  const enc = buscarUsuario(email);
-  const codigo = generarCodigo();
-  if (!enc) {
-    const fila = new Array(NUM_COLUMNAS).fill('');
-    fila[0] = new Date();                 // A = Fecha
-    fila[COL_EMAIL] = email;              // B
-    fila[COL_ESTADO] = CUP.ESTADO_COMPLETO; // D
-    fila[COL_SESION_CODIGO] = codigo;     // K
-    sheet.appendRow(fila);
-    return codigo;
-  }
-  sheet.getRange(enc.rowIndex, COL_ESTADO + 1).setValue(CUP.ESTADO_COMPLETO);
-  const nuncaEntro = !String(enc.fila[COL_SESION_CODIGO]).trim() && !(Number(enc.fila[COL_NUM_LOGINS]) > 0);
-  if (!nuncaEntro) return null;
-  sheet.getRange(enc.rowIndex, COL_SESION_CODIGO + 1).setValue(codigo);
-  return codigo;
-}
+  $('cup-btn').onclick = function () {
+    var email = $('cup-email').value.trim().toLowerCase();
+    var email2 = $('cup-email2').value.trim().toLowerCase();
+    if (!/^[a-z0-9._%+\-]+@gmail\.com$/.test(email)) return error('Escribe un correo @gmail.com válido.');
+    if (email !== email2) return error('Los dos correos no coinciden. Revísalos.');
+    error('');
+    var b = this;
+    b.disabled = true; b.textContent = 'Activando…';
+    llamar({ action: 'activarCupon', cupon: cupon, email: email }).then(function (d) {
+      if (d.ok) {
+        $('cup-form').style.display = 'none';
+        document.querySelector('.sub').textContent = '';
+        $('cup-msg').textContent = d.mensaje || '¡Listo! Tu curso está activado.';
+        if (d.codigo) {
+          // Sesión iniciada directo: mismo formato que guarda tu página de login
+          try {
+            localStorage.setItem('dg_sesion', JSON.stringify({
+              email: email, codigo: d.codigo, estado: d.estado || 'completo', productos: '',
+              expira: Date.now() + 30 * 24 * 60 * 60 * 1000
+            }));
+            setTimeout(function () { location.href = 'mis-cursos.html'; }, 1500);
+          } catch (e) { enlace('Entrar a mis cursos', 'mis-cursos.html', true); }
+        } else {
+          enlace('Iniciar sesión', 'https://diegogaona117.github.io/login/', true);
+        }
+      } else {
+        error(d.mensaje || 'No se pudo activar.');
+        b.disabled = false; b.textContent = 'Da clic aquí para activar tu curso';
+      }
+    });
+  };
 
-/* ---------- Correo con el cupón (idempotente: usa la columna "Correo enviado") ---------- */
-function cupEnviarPendientes_() {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    let p = cupPagos_();
-    let cEnv = p.h.indexOf('correo enviado');
-    if (cEnv < 0) {
-      cEnv = p.h.length;
-      p.sh.getRange(1, cEnv + 1).setValue('Correo enviado');
-      p = cupPagos_();
-    }
-    const cMail = p.h.indexOf('email');
-    const cRef = p.h.indexOf('referencia');
-    const cConv = p.h.findIndex(x => x.indexOf('conversi') === 0);
-    const cVal = p.h.indexOf('valor');
-    let enviados = 0;
-    for (let i = 1; i < p.vals.length; i++) {
-      const v = p.vals[i];
-      const ref = String(v[cRef]).replace(/\D/g, '');
-      const mail = String(v[cMail]).trim();
-      const monto = parseFloat(String(v[cVal]).replace(/[^0-9.]/g, '')) || 0;
-      if (String(v[cConv]).trim().toLowerCase() !== 'approved' || monto < CUP.MONTO_MIN) continue;
-      if (!ref || !mail || String(v[cEnv]).trim()) continue;
-      try {
-        MailApp.sendEmail({
-          to: mail,
-          name: 'Diego Gaona',
-          subject: 'Activa tu curso completo de SolidWorks',
-          htmlBody: cupHtml_(CUP.URL_ACTIVAR + '?cupon=' + ref)
-        });
-        p.sh.getRange(i + 1, cEnv + 1).setValue(new Date());
-        enviados++;
-      } catch (err) { console.error(err); }
-    }
-    return { ok: true, enviados };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function cupHtml_(link) {
-  return '<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#111;line-height:1.6">' +
-    '<h2>¡Gracias por tu compra!</h2>' +
-    '<p>Tu pago fue confirmado. Para activar tu curso completo:</p>' +
-    '<ol><li>Da clic en el botón.</li>' +
-    '<li>Escribe el correo de <strong>Gmail</strong> con el que quieres entrar al curso. Si no tienes uno, crea uno gratis.</li>' +
-    '<li>Inicia sesión y listo.</li></ol>' +
-    '<p><a href="' + link + '" style="display:inline-block;background:#f97316;color:#fff;font-weight:bold;padding:14px 22px;border-radius:10px;text-decoration:none">Activar mi curso</a></p>' +
-    '<p style="font-size:13px;color:#555">Este enlace solo se puede usar una vez. ¿Problemas? Escríbeme por <a href="' + CUP.WHATSAPP + '">WhatsApp</a>.</p></div>';
-}
+  // Enter activa el cupón y no dispara el formulario de prueba
+  ['cup-email', 'cup-email2'].forEach(function (id) {
+    $(id).addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.stopPropagation(); $('cup-btn').click(); }
+    });
+  });
+})();
+</script>
 </body>
 </html>
