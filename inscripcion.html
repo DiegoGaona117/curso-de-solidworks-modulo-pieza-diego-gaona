@@ -772,6 +772,10 @@ footer a:hover { color: var(--text-secondary); }
   var $ = function (id) { return document.getElementById(id); };
   var form = $('form-wrap');
   form.style.display = 'none';
+  // Modo cupón: página simple, sin cifras ni lista de módulos
+  document.querySelectorAll('.trust, .includes-label, .includes-list').forEach(function (el) {
+    el.style.display = 'none';
+  });
   document.querySelector('.eyebrow').textContent = 'Activación de curso';
   document.querySelector('h1').textContent = 'Activa tu curso completo';
   document.querySelector('.sub').textContent = 'Estamos verificando tu pago…';
