@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comprar curso completo — Diego Gaona</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0d0f14;color:#e8eaf0;padding:24px 14px 48px;line-height:1.6}
+main{max-width:620px;margin:0 auto}
+h1{font-size:26px;line-height:1.25;margin-bottom:6px}
+h2{font-size:18px;margin-bottom:10px}
+.dim{color:#9ca3af;font-size:14px}
+.paso{background:#13161d;border:1px solid #ffffff18;border-radius:14px;padding:22px;margin-top:16px}
+input{width:100%;height:46px;border-radius:8px;border:1px solid #ffffff30;background:#1a1e28;color:#e8eaf0;font-size:16px;padding:0 12px;margin:10px 0}
+button,.btn{display:block;width:100%;min-height:48px;border:0;border-radius:10px;background:#f97316;color:#fff;font:600 16px 'Segoe UI',sans-serif;cursor:pointer;text-align:center;text-decoration:none;padding:12px}
+button:disabled{opacity:.6;cursor:wait}
+.video{aspect-ratio:16/9;margin:14px 0}
+.video iframe{width:100%;height:100%;border:0;border-radius:10px}
+ol{padding-left:20px;margin-bottom:14px}
+.msg{font-size:14px;margin-top:10px;color:#fbbf24}
+a{color:#60a5fa}
+.tarjeta{display:flex;align-items:center;gap:14px;background:#1a1e28;border:1px solid #10b98170;border-radius:12px;padding:14px;margin-bottom:10px;overflow-wrap:anywhere}
+.avatar{width:46px;height:46px;flex-shrink:0;border-radius:50%;background:#3b82f6;display:grid;place-items:center;font-size:20px;font-weight:700}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Curso completo de SolidWorks</h1>
+  <p class="dim"><s>$999</s> <strong>$375 MXN</strong> · pago único · acceso de por vida</p>
+
+  <section class="paso" id="cuenta">
+    <h2>1. Crea tu cuenta</h2>
+    <p class="dim">Escribe tu correo de Gmail.</p>
+    <input id="email" type="email" placeholder="tucorreo@gmail.com" autocomplete="email">
+    <button id="bCorreo">Crear mi cuenta</button>
+  </section>
+
+  <section class="paso" id="sesion" hidden>
+    <h2>1. Tu cuenta</h2>
+    <div class="tarjeta">
+      <div class="avatar" id="inicial"></div>
+      <div>
+        <div class="dim" id="tipo"></div>
+        <strong id="quien"></strong>
+      </div>
+    </div>
+    <a href="#" id="salir">Usar otra cuenta</a>
+  </section>
+
+  <section class="paso">
+    <h2>2. Mira el video de cómo hacer tu pago</h2>
+    <div class="video" id="video" hidden><iframe allowfullscreen title="Cómo pagar"></iframe></div>
+    <p style="margin-bottom:14px">Al terminar, guarda tu número de referencia: lo necesitas en el paso 3.</p>
+    <a class="btn" id="pagar" target="_blank" rel="noopener">Pagar ahora</a>
+  </section>
+
+  <section class="paso">
+    <h2>3. Activa tu curso</h2>
+    <input id="ref" inputmode="numeric" placeholder="Número de referencia">
+    <button id="bActivar">Activar mi curso</button>
+  </section>
+
+  <p class="msg" id="msg" role="status"></p>
+  <p class="dim" style="margin-top:20px">¿Problemas? <a href="https://wa.me/5214621579719" target="_blank">Escríbeme por WhatsApp</a>.</p>
+</main>
+
+<script>
+// ===== CAMBIA ESTOS DOS =====
+const LINK_PAGO = '';   // link corto de Mercado Pago
+const VIDEO_URL = '';   // video en Drive, terminado en /preview
+// ============================
+const API = 'https://script.google.com/macros/s/AKfycbxEbbDW-MwWJQSorzOfWovtWb4YPGWaLp2XTMFgNPCuMI1qoTQZVgWh_W14qOJ8QoK3_g/exec';
+const $ = id => document.getElementById(id);
+const decir = t => { $('msg').textContent = t; if (t) $('msg').scrollIntoView({block:'nearest'}); };
+
+function sesion() {
+  try {
+    const s = JSON.parse(localStorage.getItem('dg_sesion'));
+    return s && s.email && s.codigo && Date.now() < s.expira ? s : null;
+  } catch { return null; }
+}
+
+const cuenta = () => sesion()?.email || localStorage.getItem('dg_correo');
+
+function pintar() {
+  const c = cuenta();
+  $('cuenta').hidden = !!c;
+  $('sesion').hidden = !c;
+  if (c) {
+    $('quien').textContent = c;
+    $('inicial').textContent = c[0].toUpperCase();
+    $('tipo').textContent = sesion() ? '✅ Sesión iniciada' : '✅ Cuenta registrada para activar';
+  }
+  if (sesion()?.estado === 'completo') decir('Ya tienes el curso completo. Entra a “Mis cursos”.');
+}
+
+async function llamar(boton, params) {
+  boton.disabled = true; decir('Un momento…');
+  try {
+    const r = await fetch(API + '?' + new URLSearchParams(params));
+    const d = await r.json();
+    decir(d.mensaje || '');
+    return d;
+  } catch {
+    decir('No se pudo conectar. Intenta de nuevo.');
+    return {};
+  } finally { boton.disabled = false; }
+}
+
+$('bCorreo').onclick = async e => {
+  const correo = $('email').value.trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9.+_]*@gmail\.com$/.test(correo)) return decir('Escribe un correo de Gmail válido.');
+  const d = await llamar(e.target, { action: 'registrar', email: correo });
+  if (d.ok) { localStorage.setItem('dg_correo', correo); pintar(); }
+};
+
+$('bActivar').onclick = async e => {
+  const c = cuenta();
+  if (!c) return decir('Primero completa el paso 1.');
+  const ref = $('ref').value.replace(/\D/g, '');
+  if (!ref) return decir('Escribe el número de referencia.');
+  const d = await llamar(e.target, { action: 'activar', email: c, activacion: ref });
+  if (!d.ok) return;
+  const s = sesion();
+  if (s) localStorage.setItem('dg_sesion', JSON.stringify({ ...s, estado: 'completo' }));
+  setTimeout(() => location.href = s ? 'mis-cursos.html' : 'https://diegogaona117.github.io/login/', 2500);
+};
+
+$('salir').onclick = e => { e.preventDefault(); localStorage.removeItem('dg_sesion'); localStorage.removeItem('dg_correo'); location.reload(); };
+
+$('pagar').href = LINK_PAGO || 'https://wa.me/5214621579719?text=Quiero%20pagar%20el%20curso%20completo';
+if (VIDEO_URL) { $('video').hidden = false; $('video').firstElementChild.src = VIDEO_URL; }
+pintar();
+</script>
+</body>
+</html>
