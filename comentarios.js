@@ -41,6 +41,9 @@
 .cm-del{background:none;border:0;padding:4px 0 0;margin-top:2px;color:var(--text-dim,#9ca3af);font:12px 'Sora',sans-serif;text-decoration:underline;cursor:pointer}
 .cm-del:hover{color:#f87171}
 .cm-del:disabled{opacity:.5;cursor:wait}
+.cm-tag{display:inline-block;max-width:100%;margin-bottom:4px;padding:3px 9px;border-radius:99px;border:1px solid var(--accent,#3b82f6);color:var(--accent,#3b82f6);font-size:11px;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+.cm-tag:hover{background:var(--accent-dim,#3b82f620)}
+.cm-ctx{font-size:12px;color:var(--text-dim,#9ca3af);margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cm-back{display:none;position:fixed;inset:0;background:#00000080;z-index:110}
 .cm-back.on{display:block}
 @media(min-width:769px){.cm-back{display:none!important}}
@@ -82,6 +85,21 @@
     return new Date(t).toLocaleDateString('es-MX');
   }
 
+  // Clase en la que está el alumno (cada página define lessons, currentIdx y MODULO_ID)
+  function claseActual() {
+    try {
+      if (typeof lessons === 'undefined' || typeof currentIdx === 'undefined') return null;
+      var l = lessons[currentIdx];
+      if (!l || !l.title) return null;
+      return {
+        modulo: typeof MODULO_ID !== 'undefined' ? String(MODULO_ID) : '',
+        pagina: location.pathname.split('/').pop() || 'index.html',
+        id: l.id,
+        titulo: l.title
+      };
+    } catch (e) { return null; }
+  }
+
   function init() {
     var st = document.createElement('style');
     st.textContent = CSS;
@@ -99,7 +117,7 @@
     document.body.appendChild(back);
     document.body.appendChild(panel);
 
-    var abierto = false, timer = null, compEmail = null;
+    var abierto = false, timer = null, compEmail = null, refrescarCtx = function () {};
 
     function armarComposer(s) {
       var c = $('cmCompose');
@@ -125,7 +143,14 @@
       var err = el('div', 'cm-err');
       err.setAttribute('role', 'alert');
       fila.appendChild(cont); fila.appendChild(btn);
-      c.appendChild(ta); c.appendChild(fila); c.appendChild(err);
+      var ctx = el('div', 'cm-ctx');
+      refrescarCtx = function () {
+        var k = claseActual();
+        ctx.textContent = k ? '📍 Comentando desde: ' + k.titulo : '';
+      };
+      refrescarCtx();
+      ta.addEventListener('focus', refrescarCtx);
+      c.appendChild(ctx); c.appendChild(ta); c.appendChild(fila); c.appendChild(err);
 
       ta.addEventListener('input', function () { cont.textContent = ta.value.length + '/' + MAX; });
       btn.addEventListener('click', function () {
@@ -134,12 +159,26 @@
         var ses = sesion();
         if (!ses) { compEmail = null; cargar(); return; }
         btn.disabled = true; btn.textContent = 'Publicando…'; err.textContent = '';
-        api({ action: 'comentar', email: ses.email, codigo: ses.codigo, texto: t }).then(function (d) {
+        var params = { action: 'comentar', email: ses.email, codigo: ses.codigo, texto: t };
+        var k = claseActual();
+        if (k) { params.modulo = k.modulo; params.pagina = k.pagina; params.lid = k.id; params.titulo = k.titulo; }
+        api(params).then(function (d) {
           btn.disabled = false; btn.textContent = 'Publicar';
           if (d.ok) { ta.value = ''; cont.textContent = '0/' + MAX; cargar(); }
           else err.textContent = d.mensaje || 'No se pudo publicar.';
         });
       });
+    }
+
+    // Clic en la etiqueta: si es de esta misma página va directo a la clase; si no, abre el módulo
+    function irAClase(ev, lec) {
+      var aqui = location.pathname.split('/').pop() || 'index.html';
+      if (lec.pagina !== aqui || typeof navigate !== 'function' || typeof lessons === 'undefined') return;
+      var idx = lessons.findIndex(function (l) { return String(l.id) === String(lec.id); });
+      if (idx < 0) return;
+      ev.preventDefault();
+      navigate(idx);
+      if (window.innerWidth <= 768) fijar(false);
     }
 
     function pintar(lista, admin) {
@@ -152,6 +191,14 @@
         var av = el('div', 'cm-av', ini);
         av.style.background = 'hsl(' + ((ini.charCodeAt(0) * 47) % 360) + ',55%,42%)';
         var body = el('div', 'cm-body');
+        var lec = c.leccion;
+        if (lec && /^[\w-]+\.html$/.test(lec.pagina) && /^\d+$/.test(String(lec.id))) {
+          var tag = el('a', 'cm-tag', '📍 ' + lec.titulo);
+          tag.href = lec.pagina + '?l=' + lec.id;
+          tag.title = 'Ir a esta clase';
+          tag.addEventListener('click', function (ev) { irAClase(ev, lec); });
+          body.appendChild(tag);
+        }
         body.appendChild(el('div', 'cm-meta', (c.esMio ? 'Tú · ' : '') + hace(c.fecha)));
         body.appendChild(el('div', 'cm-txt', c.texto));
         if (c.esMio || admin) {
@@ -203,7 +250,7 @@
       $('cmTab').setAttribute('aria-expanded', String(o));
       try { localStorage.setItem('cm_abierto', o ? '1' : '0'); } catch (e) {}
       clearInterval(timer);
-      if (o) { cargar(); timer = setInterval(cargar, 60000); }
+      if (o) { cargar(); refrescarCtx(); timer = setInterval(cargar, 60000); }
     }
 
     $('cmTab').addEventListener('click', function () { fijar(!abierto); });
