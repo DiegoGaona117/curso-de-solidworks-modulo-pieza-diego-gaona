@@ -398,7 +398,22 @@ body {
     flex-shrink: 0;
 }
 .btn-download:hover { background: #6d28d9; }
-
+        
+/* ── VISOR DE PLANOS (PDF) ── */
+.pdf-viewer {
+    width: 100%;
+    height: 78vh;
+    min-height: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+.pdf-viewer iframe { width: 100%; height: 100%; border: none; display: block; }
+.pdf-open { margin-bottom: 20px; }
+.pdf-open a { text-decoration: none; }
+        
 /* ── SECTION DIVIDER ── */
 .section-divider { height: 1px; background: var(--border); margin: 24px 0; }
 
@@ -617,7 +632,7 @@ body.light {
     .content-inner { padding: 18px 14px 100px; }
 
     .lesson-title-main { font-size: 18px; }
-
+    .pdf-viewer { height: 70vh; min-height: 360px; }
     .pdf-card {
         flex-direction: column;
         padding: 20px;
@@ -1191,6 +1206,25 @@ function pdfCard(url, title, sub) {
         </div>`;
 }
 
+    // ── VISOR DE PDF (vista previa de Drive dentro de la página) ──
+function pdfPreviewUrl(url) {
+    const m = (url || '').match(/drive\.google\.com\/file\/d\/([^\/?#]+)/);
+    return m ? 'https://drive.google.com/file/d/' + m[1] + '/preview' : null;
+}
+
+function pdfViewer(url, title, sub, conTitulo) {
+    const prev = pdfPreviewUrl(url);
+    if (!prev) return pdfCard(url, title, sub);   // carpetas de Drive: se queda el botón
+    return `
+        ${conTitulo ? `<h2 style="font-size:15px;font-weight:600;margin:8px 0 12px;">${title}</h2>` : ''}
+        <div class="pdf-viewer">
+            <iframe src="${prev}" title="${title}" allowfullscreen></iframe>
+        </div>
+        <div class="pdf-open">
+            <a class="btn-download" href="${url}" target="_blank" rel="noopener">↗ Abrir en pantalla completa</a>
+        </div>`;
+}
+
 // ── CONTENT ──────────────────────────────────────────────────
 function renderContent() {
     const el = document.getElementById('contentInner');
@@ -1265,7 +1299,7 @@ function renderContent() {
     if (l.type === 'pdf') {
         el.innerHTML = `
             <h1 class="lesson-title-main">${l.title}</h1>
-            ${pdfCard(l.pdfUrl, 'Material de ejercicios', 'Descarga el plano y crea la pieza en SolidWorks')}`;
+            ${pdfViewer(l.pdfUrl, 'Material de ejercicios', 'Descarga el plano y crea la pieza en SolidWorks')}`;
         return;
     }
 
@@ -1313,7 +1347,7 @@ function renderContent() {
     }
 
     if (l.pdfUrl) {
-        html += pdfCard(l.pdfUrl, 'Plano de la pieza', 'Descarga el PDF para seguir la práctica');
+        html += pdfViewer(l.pdfUrl, 'Plano de la pieza', 'Descarga el PDF para seguir la práctica', true);
     }
 
     el.innerHTML = html;
