@@ -758,7 +758,7 @@ footer a:hover { color: var(--text-secondary); }
     if (e.key === 'Enter') enviar();
   });
 </script>
-  <!-- ============================================================
+<!-- ============================================================
      MODO CUPÓN — pega este bloque justo ANTES de </body>,
      después del <script> que ya tienes en la página.
      Sin ?cupon=... en la URL no hace nada (sigue la prueba de 5 días).
@@ -833,7 +833,18 @@ footer a:hover { color: var(--text-secondary); }
         $('cup-form').style.display = 'none';
         document.querySelector('.sub').textContent = '';
         $('cup-msg').textContent = d.mensaje || '¡Listo! Tu curso está activado.';
-        enlace('Iniciar sesión', 'https://diegogaona117.github.io/login/', true);
+        if (d.codigo) {
+          // Sesión iniciada directo: mismo formato que guarda tu página de login
+          try {
+            localStorage.setItem('dg_sesion', JSON.stringify({
+              email: email, codigo: d.codigo, estado: d.estado || 'completo', productos: '',
+              expira: Date.now() + 30 * 24 * 60 * 60 * 1000
+            }));
+            setTimeout(function () { location.href = 'mis-cursos.html'; }, 1500);
+          } catch (e) { enlace('Entrar a mis cursos', 'mis-cursos.html', true); }
+        } else {
+          enlace('Iniciar sesión', 'https://diegogaona117.github.io/login/', true);
+        }
       } else {
         error(d.mensaje || 'No se pudo activar.');
         b.disabled = false; b.textContent = 'Da clic aquí para activar tu curso';
