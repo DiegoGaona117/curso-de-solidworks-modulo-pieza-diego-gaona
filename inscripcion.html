@@ -762,7 +762,6 @@ footer a:hover { color: var(--text-secondary); }
      MODO CUPÓN — pega este bloque justo ANTES de </body>,
      después del <script> que ya tienes en la página.
      Sin ?cupon=... en la URL no hace nada (sigue la prueba de 5 días).
-     Usa la constante WEBHOOK_GS y las clases que ya existen.
      ============================================================ -->
 <script>
 (function () {
@@ -770,30 +769,39 @@ footer a:hover { color: var(--text-secondary); }
   if (!cupon) return;
 
   var $ = function (id) { return document.getElementById(id); };
+  var BTN = 'Da clic aquí para activar tu curso';
   var form = $('form-wrap');
   form.style.display = 'none';
-  // Modo cupón: página simple, sin cifras ni lista de módulos
-  document.querySelectorAll('.trust, .includes-label, .includes-list').forEach(function (el) {
-    el.style.display = 'none';
-  });
+  document.querySelectorAll('.trust, .includes-label, .includes-list').forEach(function (el) { el.style.display = 'none'; });
   document.querySelector('.eyebrow').textContent = 'Activación de curso';
   document.querySelector('h1').textContent = 'Activa tu curso completo';
   document.querySelector('.sub').textContent = 'Estamos verificando tu pago…';
+
+  // ¿Ya tiene sesión iniciada en este navegador?
+  var ses = null, timer = null;
+  try {
+    var s = JSON.parse(localStorage.getItem('dg_sesion'));
+    if (s && s.email && s.codigo && Date.now() < s.expira) ses = s;
+  } catch (e) {}
 
   var box = document.createElement('div');
   box.className = 'form-wrap';
   box.setAttribute('role', 'status');
   box.innerHTML =
     '<p class="sub" id="cup-msg">Verificando tu cupón…</p>' +
+    '<div id="cup-ses" style="display:none;margin-top:14px">' +
+      '<p class="sub" style="margin-bottom:10px">Activando tu curso en: <strong id="cup-ses-mail"></strong>…</p>' +
+      '<a href="#" id="cup-otro" style="display:block;font-weight:700;color:var(--accent)">¿No es tu cuenta? Usar otro correo</a>' +
+    '</div>' +
     '<div id="cup-form" style="display:none;margin-top:14px">' +
       '<div style="display:flex;flex-direction:column;gap:10px">' +
         '<input type="email" id="cup-email" class="email-input" placeholder="tucorreo@gmail.com" autocomplete="email" inputmode="email" aria-label="Correo de Gmail">' +
         '<input type="email" id="cup-email2" class="email-input" placeholder="Repite tu correo de Gmail" autocomplete="off" inputmode="email" aria-label="Repite tu correo de Gmail">' +
-        '<button class="btn" id="cup-btn" type="button">Da clic aquí para activar tu curso</button>' +
+        '<button class="btn" id="cup-btn" type="button">' + BTN + '</button>' +
       '</div>' +
-      '<div class="field-error" id="cup-err" role="alert"></div>' +
       '<div class="form-note"><span class="note-tag">Solo Gmail</span> Usa este correo para entrar al curso.</div>' +
-    '</div>';
+    '</div>' +
+    '<div class="field-error" id="cup-err" role="alert"></div>';
   form.parentNode.insertBefore(box, form);
 
   function llamar(params) {
@@ -812,37 +820,47 @@ footer a:hover { color: var(--text-secondary); }
 
   llamar({ action: 'validarCupon', cupon: cupon }).then(function (d) {
     if (d.ok) {
-      document.querySelector('.sub').textContent = 'Escribe el correo de Gmail con el que vas a entrar al curso.';
+      document.querySelector('.sub').textContent = 'Activa el curso con tu correo de Gmail.';
       $('cup-msg').textContent = '¡Tu pago está confirmado!';
-      $('cup-form').style.display = 'block';
+      if (!ses) { $('cup-form').style.display = 'block'; }
+      else if (String(ses.estado || '').toLowerCase() === 'completo') {
+        // Ya tiene el curso completo: no se gasta el cupón
+        document.querySelector('.sub').textContent = '';
+        $('cup-msg').textContent = 'Ya tienes el curso completo. Entrando a tus cursos…';
+        setTimeout(function () { location.href = 'mis-cursos.html'; }, 1500);
+      } else {
+        // Sesión iniciada: se activa solo, con 3 segundos para cancelar
+        $('cup-ses-mail').textContent = ses.email;
+        $('cup-ses').style.display = 'block';
+        timer = setTimeout(function () { activar(ses.email, ses.codigo, null); }, 3000);
+      }
     } else {
       document.querySelector('.sub').textContent = '';
       $('cup-msg').textContent = d.mensaje || 'Este cupón no es válido.';
-      enlace('Iniciar sesión', 'https://diegogaona117.github.io/login/', false);
+      enlace(ses ? 'Ir a mis cursos' : 'Iniciar sesión', ses ? 'mis-cursos.html' : 'https://diegogaona117.github.io/login/', false);
       enlace('Escríbeme por WhatsApp', 'https://wa.me/5214621579719', false);
     }
   });
 
-  $('cup-btn').onclick = function () {
-    var email = $('cup-email').value.trim().toLowerCase();
-    var email2 = $('cup-email2').value.trim().toLowerCase();
-    if (!/^[a-z0-9._%+\-]+@gmail\.com$/.test(email)) return error('Escribe un correo @gmail.com válido.');
-    if (email !== email2) return error('Los dos correos no coinciden. Revísalos.');
+  // sesionCodigo solo se manda si el correo es el de la sesión abierta (prueba de que es el dueño)
+  function activar(email, sesionCodigo, b) {
     error('');
-    var b = this;
-    b.disabled = true; b.textContent = 'Activando…';
-    llamar({ action: 'activarCupon', cupon: cupon, email: email }).then(function (d) {
+    if (b) { b.disabled = true; b.textContent = 'Activando…'; }
+    var params = { action: 'activarCupon', cupon: cupon, email: email };
+    if (sesionCodigo) params.sesion = sesionCodigo;
+    llamar(params).then(function (d) {
       if (d.ok) {
+        $('cup-ses').style.display = 'none';
         $('cup-form').style.display = 'none';
         document.querySelector('.sub').textContent = '';
         $('cup-msg').textContent = d.mensaje || '¡Listo! Tu curso está activado.';
         if (d.codigo) {
-          // Sesión iniciada directo: mismo formato que guarda tu página de login
           try {
-            localStorage.setItem('dg_sesion', JSON.stringify({
+            var prev = (ses && ses.email === email) ? ses : {};
+            localStorage.setItem('dg_sesion', JSON.stringify(Object.assign({}, prev, {
               email: email, codigo: d.codigo, estado: d.estado || 'completo', productos: '',
               expira: Date.now() + 30 * 24 * 60 * 60 * 1000
-            }));
+            })));
             setTimeout(function () { location.href = 'mis-cursos.html'; }, 1500);
           } catch (e) { enlace('Entrar a mis cursos', 'mis-cursos.html', true); }
         } else {
@@ -850,9 +868,22 @@ footer a:hover { color: var(--text-secondary); }
         }
       } else {
         error(d.mensaje || 'No se pudo activar.');
-        b.disabled = false; b.textContent = 'Da clic aquí para activar tu curso';
+        if (b) { b.disabled = false; b.textContent = BTN; }
+        else { $('cup-ses').style.display = 'none'; $('cup-form').style.display = 'block'; }
       }
     });
+  }
+
+  $('cup-otro').onclick = function (e) {
+    e.preventDefault(); error(''); clearTimeout(timer);
+    $('cup-ses').style.display = 'none'; $('cup-form').style.display = 'block';
+  };
+  $('cup-btn').onclick = function () {
+    var email = $('cup-email').value.trim().toLowerCase();
+    var email2 = $('cup-email2').value.trim().toLowerCase();
+    if (!/^[a-z0-9._%+\-]+@gmail\.com$/.test(email)) return error('Escribe un correo @gmail.com válido.');
+    if (email !== email2) return error('Los dos correos no coinciden. Revísalos.');
+    activar(email, (ses && ses.email === email) ? ses.codigo : '', this);
   };
 
   // Enter activa el cupón y no dispara el formulario de prueba
