@@ -841,7 +841,7 @@ function renderBotonComprar() {
             if (existing) return; // ya está visible, no duplicar
             const btn = document.createElement('a');
             btn.id = 'btnComprarFloat';
-            btn.href = 'https://wa.me/5214621579719?text=Hola,%20quiero%20inscribirme%20al%20curso.';
+            btn.href = 'https://mpago.la/1WUSv7z';
             btn.target = '_blank';
             btn.textContent = '🔓 Comprar curso completo';
             btn.style.cssText = `
@@ -910,7 +910,7 @@ function sesionValida() {
 function renderPaywall(el) {
     const estado = getSessionEstado();
     const termino = estado === 'removido';
-    const wa = 'https://wa.me/5214621579719?text=Hola,%20quiero%20el%20curso%20completo%20por%20%24375.';
+    const wa = 'https://mpago.la/1WUSv7z';
 
     const img = 'https://static.wixstatic.com/media/32c95b_';
     const modulos = [
