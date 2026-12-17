@@ -16,7 +16,7 @@
 
 body{
   font-family:'Sora',system-ui,sans-serif;
-  font-size:14px;            /* tamaño normal del texto */
+  font-size:13px;            /* tamaño normal del texto */
   line-height:1.6;
   color:#f3f4f6;
   background:#111827;
@@ -25,35 +25,36 @@ body{
 main{max-width:520px;margin:0 auto}
 
 /* ---------- Títulos y textos (más pequeños) ---------- */
-.marca{font-size:13px;font-weight:700;text-align:center;margin-bottom:14px}
+.marca{font-size:12px;font-weight:700;text-align:center;margin-bottom:14px}
 .marca span{color:#fb923c}
 
-h1{font-size:18px;line-height:1.3;text-align:center}
-h2{font-size:15px;margin-bottom:8px}
+h1{font-size:16px;line-height:1.3;text-align:center}
+h2{font-size:14px;margin-bottom:8px}
 
 .dim{color:#b6c0d1;font-size:12px}
+::placeholder{font-size:13px;color:#8b97ab}
 .centro{text-align:center}
 
 .precio{text-align:center;margin:8px 0}
-.precio strong{font-size:21px;color:#34d399;margin-left:8px}
+.precio strong{font-size:19px;color:#34d399;margin-left:8px}
 
 
 /* ---------- Cada paso es una caja ---------- */
-.paso{background:#1f2a3f;border:1px solid #ffffff14;border-radius:14px;padding:18px;margin-top:14px}
+.paso{background:#1f2a3f;border:1px solid #ffffff14;border-radius:14px;padding:16px;margin-top:12px}
 
 /* ---------- Campos y botones ---------- */
 input{
-  width:100%;height:46px;margin:10px 0;padding:0 14px;
+  width:100%;height:44px;margin:10px 0;padding:0 14px;
   border-radius:10px;border:1px solid #ffffff2b;
   background:#111827;color:#fff;font:16px 'Sora',sans-serif; /* 16px evita el zoom automático en iPhone */
 }
 input:focus{outline:2px solid #60a5fa}
 
 button,.btn{
-  display:block;width:100%;min-height:46px;padding:12px;
+  display:block;width:100%;min-height:44px;padding:10px;
   border:0;border-radius:10px;
   background:#3b82f6;color:#fff;
-  font:600 14px 'Sora',sans-serif;
+  font:600 13px 'Sora',sans-serif;
   text-align:center;text-decoration:none;cursor:pointer;
 }
 #pagar{background:#009ee3}
@@ -71,9 +72,9 @@ button:disabled{opacity:.6;cursor:wait}
   padding:12px;margin-bottom:10px;overflow-wrap:anywhere;
 }
 .avatar{
-  width:36px;height:36px;flex-shrink:0;border-radius:50%;
+  width:32px;height:32px;flex-shrink:0;border-radius:50%;
   background:#3b82f6;display:grid;place-items:center;
-  font-size:15px;font-weight:700;
+  font-size:14px;font-weight:700;
 }
 
 /* ---------- Mensajes y enlaces ---------- */
@@ -98,6 +99,7 @@ a{color:#93c5fd}
     <p class="dim">Escribe tu correo de Gmail.</p>
     <input id="email" type="email" placeholder="tucorreo@gmail.com" autocomplete="email">
     <button id="bCorreo">Crear mi cuenta</button>
+    <p class="dim centro" style="margin-top:12px">¿Ya tienes cuenta? <a href="https://diegogaona117.github.io/login/">Inicia sesión</a></p>
   </section>
 
   <!-- PASO 1: cuenta ya lista (se ve cuando ya hay correo) -->
@@ -203,7 +205,7 @@ async function llamar(boton, params) {
 $('bCorreo').onclick = async e => {
   const correo = $('email').value.trim().toLowerCase();
   if (!/^[a-z0-9][a-z0-9.+_]*@gmail\.com$/.test(correo)) {
-    return decir('Escribe un correo de Gmail válido.');
+    return decir('Solo se aceptan correos @gmail.com. Revisa que esté bien escrito.');
   }
   const d = await llamar(e.target, { action: 'registrar', email: correo });
   if (d.ok) {
