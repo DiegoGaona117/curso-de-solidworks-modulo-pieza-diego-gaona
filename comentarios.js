@@ -205,7 +205,6 @@
           var del = el('button', 'cm-del', 'Eliminar');
           del.type = 'button';
           del.addEventListener('click', function () {
-            if (!window.confirm('¿Eliminar este comentario?')) return;
             var ses = sesion();
             if (!ses) { compEmail = null; cargar(); return; }
             del.disabled = true;
