@@ -373,6 +373,41 @@ body {
     gap: 20px;
     margin-bottom: 20px;
 }
+        /* ── INDICADOR DE CARGA (barra) ── */
+.cargando {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 80px 20px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 14px;
+}
+.cargando-barra {
+    width: min(280px, 80%);
+    height: 8px;
+    background: var(--border2);
+    border-radius: 99px;
+    overflow: hidden;
+}
+.cargando-relleno {
+    height: 100%;
+    width: 0;
+    background: var(--orange);
+    border-radius: 99px;
+    animation: cargando-llenar 12s cubic-bezier(0.1, 0.6, 0.2, 1) forwards;
+}
+@keyframes cargando-llenar {
+    to { width: 92%; }
+}
+
+.cargando-lento {
+    font-size: 12px;
+    opacity: 0;
+    animation: cargando-aviso 0.4s ease 6s forwards;
+}
+@keyframes cargando-aviso { to { opacity: 1; } }
 .pdf-icon-box {
     width: 48px;
     height: 48px;
@@ -795,7 +830,11 @@ body.light {
     <div class="main">
         <div class="content-scroll">
             <div class="content-inner" id="contentInner">
-                <p style="padding:60px 20px;text-align:center;color:var(--text-dim);">Cargando tu progreso…</p>
+                <div class="cargando">
+    <div>Cargando tu progreso…</div>
+    <div class="cargando-barra"><div class="cargando-relleno"></div></div>
+    <div class="cargando-lento">Está tardando un poco más de lo normal, ya casi…</div>
+</div>
             </div>
         </div>
     </div>
