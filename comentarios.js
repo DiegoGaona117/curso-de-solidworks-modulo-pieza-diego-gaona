@@ -192,7 +192,8 @@
 
     function avatar(c, chico) {
       var ini = String(c.inicial || '?').charAt(0);
-      var av = el('div', 'cm-av' + (chico ? ' cm-av-s' : ''), ini);
+      var av = el('div', 'cm-av' + (chico ? ' cm-av-s' : ''), c.esAdmin ? '👨‍🏫' : ini);
+      if (c.esAdmin) av.style.fontSize = chico ? '16px' : '20px';
       av.style.background = c.esAdmin ? 'var(--orange,#f97316)' : 'hsl(' + ((ini.charCodeAt(0) * 47) % 360) + ',55%,42%)';
       return av;
     }
