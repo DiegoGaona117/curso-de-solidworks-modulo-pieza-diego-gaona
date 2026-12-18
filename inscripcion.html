@@ -354,6 +354,22 @@ label.email-label {
   text-decoration: none;
 }
 
+/* Aviso de spam (mensaje de éxito) */
+.spam-alert {
+  margin: 16px 0;
+  padding: 14px 16px;
+  background: #fffbeb;
+  border: 1.5px solid #f59e0b;
+  border-radius: var(--r);
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  color: #92400e;
+  line-height: 1.6;
+}
+
+.spam-alert strong { color: #78350f; }
+
 /* ── TRUST ── */
 .trust {
   display: grid;
@@ -533,7 +549,7 @@ footer a:hover { color: var(--text-secondary); }
     </div>
     <div class="form-note">
       <span class="note-tag">Solo Gmail</span>
-      Sin spam. Acceso inmediato.
+      Acceso inmediato.
     </div>
   </div>
 
@@ -541,11 +557,21 @@ footer a:hover { color: var(--text-secondary); }
   <div class="success-wrap" id="success-wrap" role="status">
     <div class="success-icon">✓</div>
     <div class="success-title">¡Listo, ya tienes acceso!</div>
+
     <p class="success-msg">
-      Revisa <span class="success-email" id="email-confirmado"></span> —
-      te llegó el acceso completo al curso.<br><br>
-      Tienes <strong>5 días para explorar todo</strong> y decidir si el curso es para ti.<br>
-      Si no te llega tu acceso, escríbeme al
+      Te enviamos el acceso completo a
+      <span class="success-email" id="email-confirmado"></span><br><br>
+      Tienes <strong>5 días para explorar todo</strong> y decidir si el curso es para ti.
+    </p>
+
+    <div class="spam-alert">
+      ⚠️ <strong>Importante: revisa tu carpeta de SPAM.</strong><br>
+      El correo puede llegar a <strong>Spam</strong> o a <strong>Promociones</strong>.
+      Si lo encuentras ahí, márcalo como <strong>"No es spam"</strong> y muévelo a tu bandeja principal.
+    </div>
+
+    <p class="success-msg">
+      ¿Pasaron unos minutos y no llega? Escríbeme al
       <a class="success-link" href="https://wa.me/5214621579719">WhatsApp</a>.
     </p>
   </div>
