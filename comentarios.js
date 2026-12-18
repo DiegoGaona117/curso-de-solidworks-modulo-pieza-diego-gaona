@@ -136,8 +136,7 @@
       compEmail = clave;
       c.textContent = '';
       if (!s) {
-        $('cmList').textContent = '';
-        c.appendChild(el('p', 'cm-aviso', 'Inicia sesión para leer y escribir comentarios.'));
+        c.appendChild(el('p', 'cm-aviso', 'Inicia sesión para comentar y responder.'));
         var a = el('a', 'cm-login', 'Iniciar sesión');
         a.href = 'https://diegogaona117.github.io/login/';
         c.appendChild(a);
@@ -251,6 +250,7 @@
 
     function acciones(c, padreId, hilo, admin) {
       var a = el('div', 'cm-acc');
+      if (!sesion()) return a;   // visitante: solo lectura
       var rb = el('button', 'cm-del', 'Responder'); rb.type = 'button';
       rb.addEventListener('click', function () { abrirRespuesta(hilo, padreId); });
       a.appendChild(rb);
@@ -265,7 +265,7 @@
     function pintar(lista, admin) {
       var box = $('cmList');
       box.textContent = '';
-      if (!lista.length) { box.appendChild(el('p', 'cm-vacio', 'Aún no hay comentarios. ¡Sé el primero!')); return; }
+      if (!lista.length) { box.appendChild(el('p', 'cm-vacio', sesion() ? 'Aún no hay comentarios. ¡Sé el primero!' : 'Aún no hay comentarios.')); return; }
       lista.forEach(function (c) {
         var row = el('div', 'cm-item');
         var body = el('div', 'cm-body');
@@ -307,10 +307,11 @@
     function cargar() {
       var s = sesion();
       armarComposer(s);
-      if (!s) return;
       var box = $('cmList');
       if (!box.firstChild) box.appendChild(el('p', 'cm-vacio', 'Cargando…'));
-      api({ action: 'comentarios', email: s.email, codigo: s.codigo }).then(function (d) {
+      var params = { action: 'comentarios' };
+      if (s) { params.email = s.email; params.codigo = s.codigo; }
+      api(params).then(function (d) {
         if (!d.ok) {
           box.textContent = '';
           box.appendChild(el('p', 'cm-vacio', d.mensaje || 'No se pudieron cargar los comentarios.'));
