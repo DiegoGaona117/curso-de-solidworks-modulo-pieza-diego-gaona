@@ -1225,13 +1225,6 @@ if (tid && (sesionValida() || isLessonFree(l))) {
     item.appendChild(img);
 }
 
-        if (l.type === 'pdf') {
-            const badge = document.createElement('span');
-            badge.className = 'lesson-type-badge badge-pdf';
-            badge.textContent = 'PDF';
-            item.appendChild(badge);
-        }
-
         if (!sesionValida()) {
             if (isLessonFree(l)) {
                 const badge = document.createElement('span');
