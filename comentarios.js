@@ -44,6 +44,16 @@
 .cm-tag{display:inline-block;max-width:100%;margin-bottom:4px;padding:3px 9px;border-radius:99px;border:1px solid var(--accent,#3b82f6);color:var(--accent,#3b82f6);font-size:11px;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
 .cm-tag:hover{background:var(--accent-dim,#3b82f620)}
 .cm-ctx{font-size:12px;color:var(--text-dim,#9ca3af);margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-av-s{flex:0 0 26px;height:26px;font-size:12px}
+.cm-acc{display:flex;gap:14px}
+.cm-adm{color:var(--orange,#f97316)}
+.cm-hilo{margin-top:6px;padding-left:10px;border-left:2px solid var(--border2,#ffffff2e)}
+.cm-hilo:empty{display:none}
+.cm-reply{display:flex;gap:8px;padding:8px 0 2px}
+.cm-caja{margin-top:8px}
+.cm-rta{width:100%;resize:vertical;min-height:54px;max-height:140px;padding:8px;border-radius:8px;border:1px solid var(--border2,#ffffff2e);background:var(--bg,#0d0f14);color:inherit;font:16px 'Sora',sans-serif}
+.cm-rta:focus{outline:2px solid var(--accent,#3b82f6)}
+.cm-btn-s{padding:7px 14px}
 .cm-back{display:none;position:fixed;inset:0;background:#00000080;z-index:110}
 .cm-back.on{display:block}
 @media(min-width:769px){.cm-back{display:none!important}}
@@ -181,15 +191,83 @@
       if (window.innerWidth <= 768) fijar(false);
     }
 
+    function avatar(c, chico) {
+      var ini = String(c.inicial || '?').charAt(0);
+      var av = el('div', 'cm-av' + (chico ? ' cm-av-s' : ''), ini);
+      av.style.background = c.esAdmin ? 'var(--orange,#f97316)' : 'hsl(' + ((ini.charCodeAt(0) * 47) % 360) + ',55%,42%)';
+      return av;
+    }
+
+    function meta(c) {
+      var m = el('div', 'cm-meta');
+      if (c.esAdmin) m.appendChild(el('strong', 'cm-adm', 'Diego Gaona · '));
+      m.appendChild(document.createTextNode((c.esMio && !c.esAdmin ? 'Tú · ' : '') + hace(c.fecha)));
+      return m;
+    }
+
+    function borrar(c, btn) {
+      var ses = sesion();
+      if (!ses) { compEmail = null; cargar(); return; }
+      btn.disabled = true;
+      api({ action: 'borrarComentario', email: ses.email, codigo: ses.codigo, id: c.id }).then(function (d) {
+        if (d.ok) cargar();
+        else { btn.disabled = false; window.alert(d.mensaje || 'No se pudo eliminar.'); }
+      });
+    }
+
+    // Caja para responder, debajo del comentario (una sola abierta a la vez)
+    function abrirRespuesta(hilo, padreId) {
+      var previo = document.querySelector('.cm-caja');
+      if (previo) {
+        var mismo = previo.parentNode === hilo;
+        previo.parentNode.removeChild(previo);
+        if (mismo) return;
+      }
+      var caja = el('div', 'cm-caja');
+      var ta = el('textarea', 'cm-rta');
+      ta.maxLength = MAX; ta.rows = 2; ta.placeholder = 'Escribe una respuesta…';
+      var fila = el('div', 'cm-fila');
+      var cancel = el('button', 'cm-del', 'Cancelar'); cancel.type = 'button';
+      var env = el('button', 'cm-btn cm-btn-s', 'Responder'); env.type = 'button';
+      var err = el('div', 'cm-err'); err.setAttribute('role', 'alert');
+      fila.appendChild(cancel); fila.appendChild(env);
+      caja.appendChild(ta); caja.appendChild(fila); caja.appendChild(err);
+      hilo.appendChild(caja);
+      ta.focus();
+      cancel.addEventListener('click', function () { caja.parentNode.removeChild(caja); });
+      env.addEventListener('click', function () {
+        var t = ta.value.trim();
+        if (!t) return;
+        var ses = sesion();
+        if (!ses) { compEmail = null; cargar(); return; }
+        env.disabled = true; env.textContent = 'Enviando…'; err.textContent = '';
+        api({ action: 'comentar', email: ses.email, codigo: ses.codigo, texto: t, padre: padreId }).then(function (d) {
+          env.disabled = false; env.textContent = 'Responder';
+          if (d.ok) { caja.parentNode.removeChild(caja); cargar(); }
+          else err.textContent = d.mensaje || 'No se pudo responder.';
+        });
+      });
+    }
+
+    function acciones(c, padreId, hilo, admin) {
+      var a = el('div', 'cm-acc');
+      var rb = el('button', 'cm-del', 'Responder'); rb.type = 'button';
+      rb.addEventListener('click', function () { abrirRespuesta(hilo, padreId); });
+      a.appendChild(rb);
+      if (c.esMio || admin) {
+        var del = el('button', 'cm-del', 'Eliminar'); del.type = 'button';
+        del.addEventListener('click', function () { borrar(c, del); });
+        a.appendChild(del);
+      }
+      return a;
+    }
+
     function pintar(lista, admin) {
       var box = $('cmList');
       box.textContent = '';
       if (!lista.length) { box.appendChild(el('p', 'cm-vacio', 'Aún no hay comentarios. ¡Sé el primero!')); return; }
       lista.forEach(function (c) {
         var row = el('div', 'cm-item');
-        var ini = String(c.inicial || '?').charAt(0);
-        var av = el('div', 'cm-av', ini);
-        av.style.background = 'hsl(' + ((ini.charCodeAt(0) * 47) % 360) + ',55%,42%)';
         var body = el('div', 'cm-body');
         var lec = c.leccion;
         if (lec && /^[\w-]+\.html$/.test(lec.pagina) && /^\d+$/.test(String(lec.id))) {
@@ -199,29 +277,29 @@
           tag.addEventListener('click', function (ev) { irAClase(ev, lec); });
           body.appendChild(tag);
         }
-        body.appendChild(el('div', 'cm-meta', (c.esMio ? 'Tú · ' : '') + hace(c.fecha)));
+        body.appendChild(meta(c));
         body.appendChild(el('div', 'cm-txt', c.texto));
-        if (c.esMio || admin) {
-          var del = el('button', 'cm-del', 'Eliminar');
-          del.type = 'button';
-          del.addEventListener('click', function () {
-            var ses = sesion();
-            if (!ses) { compEmail = null; cargar(); return; }
-            del.disabled = true;
-            api({ action: 'borrarComentario', email: ses.email, codigo: ses.codigo, id: c.id, fecha: c.fecha }).then(function (d) {
-              if (d.ok) cargar();
-              else { del.disabled = false; window.alert(d.mensaje || 'No se pudo eliminar.'); }
-            });
-          });
-          body.appendChild(del);
-        }
-        if (c.respuesta) {
+        if (c.respuesta) {   // respuesta escrita directo en la hoja (columna F)
           var r = el('div', 'cm-resp');
           r.appendChild(el('strong', null, 'Diego Gaona'));
           r.appendChild(el('div', 'cm-txt', c.respuesta));
           body.appendChild(r);
         }
-        row.appendChild(av); row.appendChild(body);
+        var hilo = el('div', 'cm-hilo');
+        body.appendChild(acciones(c, c.id, hilo, admin));
+        (c.respuestas || []).forEach(function (rp) {
+          var rr = el('div', 'cm-reply');
+          var rb = el('div', 'cm-body');
+          rb.appendChild(meta(rp));
+          rb.appendChild(el('div', 'cm-txt', rp.texto));
+          rb.appendChild(acciones(rp, c.id, hilo, admin));
+          rr.appendChild(avatar(rp, true));
+          rr.appendChild(rb);
+          hilo.appendChild(rr);
+        });
+        body.appendChild(hilo);
+        row.appendChild(avatar(c));
+        row.appendChild(body);
         box.appendChild(row);
       });
     }
@@ -249,7 +327,7 @@
       $('cmTab').setAttribute('aria-expanded', String(o));
       try { localStorage.setItem('cm_abierto', o ? '1' : '0'); } catch (e) {}
       clearInterval(timer);
-      if (o) { cargar(); refrescarCtx(); timer = setInterval(cargar, 60000); }
+      if (o) { cargar(); refrescarCtx(); timer = setInterval(function () { if (!document.querySelector('.cm-caja')) cargar(); }, 60000); }
     }
 
     $('cmTab').addEventListener('click', function () { fijar(!abierto); });
