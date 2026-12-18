@@ -293,6 +293,15 @@ body {
 .badge-pdf  { background: #7c3aed20; color: #a78bfa; }
 .badge-free { background: #10b98120; color: #10b981; }
 .lesson-lock { font-size: 11px; flex-shrink: 0; opacity: 0.5; }
+.lesson-thumb {
+    width: 56px;
+    height: 40px;
+    object-fit: contain;
+    background: #fff;
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    flex-shrink: 0;
+}
 
 /* ── MAIN CONTENT ── */
 .main {
@@ -1133,6 +1142,11 @@ function updateProgress() {
     document.getElementById('progressText').textContent = pct + '%';
 }
 
+    function pdfThumbId(url) {
+    const m = (url || '').match(/drive\.google\.com\/file\/d\/([^\/?#]+)/);
+    return m ? m[1] : null;
+}
+
 // ── SIDEBAR ──────────────────────────────────────────────────
 function renderSidebar() {
     const el = document.getElementById('sidebarScroll');
@@ -1161,6 +1175,16 @@ function renderSidebar() {
 
         item.appendChild(check);
         item.appendChild(meta);
+        const tid = pdfThumbId(l.pdfUrl);
+if (tid && (sesionValida() || isLessonFree(l))) {
+    const img = document.createElement('img');
+    img.className = 'lesson-thumb';
+    img.loading = 'lazy';
+    img.alt = '';
+    img.src = 'https://drive.google.com/thumbnail?id=' + tid + '&sz=w200';
+    img.addEventListener('error', () => img.remove());
+    item.appendChild(img);
+}
 
         if (l.type === 'pdf') {
             const badge = document.createElement('span');
