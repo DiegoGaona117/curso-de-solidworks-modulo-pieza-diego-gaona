@@ -354,21 +354,36 @@ label.email-label {
   text-decoration: none;
 }
 
-/* Aviso de spam (mensaje de éxito) */
-.spam-alert {
-  margin: 16px 0;
-  padding: 14px 16px;
-  background: #fffbeb;
-  border: 1.5px solid #f59e0b;
-  border-radius: var(--r);
-  text-align: left;
-  font-size: 14px;
-  font-weight: 600;
-  color: #92400e;
-  line-height: 1.6;
+/* Video del mensaje de éxito */
+.video-wrap {
+  display: none;
+  margin: 20px 0;
 }
 
-.spam-alert strong { color: #78350f; }
+.video-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r);
+  overflow: hidden;
+  background: #000;
+  border: 1px solid var(--border);
+}
+
+.video-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.video-caption {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
 
 /* ── TRUST ── */
 .trust {
@@ -560,17 +575,27 @@ footer a:hover { color: var(--text-secondary); }
 
     <p class="success-msg">
       Te enviamos el acceso completo a
-      <span class="success-email" id="email-confirmado"></span><br><br>
-      Tienes <strong>5 días para explorar todo</strong> y decidir si el curso es para ti.
+      <span class="success-email" id="email-confirmado"></span>,
+      <strong>recuerda revisar tu carpeta de Spam</strong>.
     </p>
 
-    <div class="spam-alert">
-      ⚠️ <strong>Importante: revisa tu carpeta de SPAM.</strong><br>
-      El correo puede llegar a <strong>Spam</strong> o a <strong>Promociones</strong>.
-      Si lo encuentras ahí, márcalo como <strong>"No es spam"</strong> y muévelo a tu bandeja principal.
+    <!-- VIDEO: cómo encontrar el correo (solo se muestra si pones el ID en VIDEO_YT) -->
+    <div class="video-wrap" id="video-wrap">
+      <div class="video-frame">
+        <iframe
+          id="video-iframe"
+          title="Cómo encontrar tu correo de acceso"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+          loading="lazy"
+          referrerpolicy="strict-origin-when-cross-origin"
+        ></iframe>
+      </div>
+      <p class="video-caption">Mira cómo encontrar tu correo si no te llega a la bandeja principal</p>
     </div>
 
     <p class="success-msg">
+      Tienes <strong>5 días para explorar todo</strong> y decidir si el curso es para ti.<br>
       ¿Pasaron unos minutos y no llega? Escríbeme al
       <a class="success-link" href="https://wa.me/5214621579719">WhatsApp</a>.
     </p>
@@ -660,6 +685,9 @@ footer a:hover { color: var(--text-secondary); }
   /* ── CONSTANTES ── */
   const WEBHOOK    = 'https://hook.us1.make.com/l7b8gps8gjqwtcj95xslmj9p5nmhh5fv';
   const WEBHOOK_GS = 'https://script.google.com/macros/s/AKfycbxEbbDW-MwWJQSorzOfWovtWb4YPGWaLp2XTMFgNPCuMI1qoTQZVgWh_W14qOJ8QoK3_g/exec';
+
+  /* ID del video de YouTube (lo que va después de v= en el link). Vacío = no se muestra video */
+  const VIDEO_YT = '';
 
   function getCookie(name) {
     const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
@@ -760,6 +788,13 @@ footer a:hover { color: var(--text-secondary); }
       emailConfirmado.textContent = email;
       formWrap.style.display    = 'none';
       successWrap.style.display = 'block';
+
+      /* Video: se carga solo ahora, no al abrir la página */
+      if (VIDEO_YT) {
+        document.getElementById('video-iframe').src =
+          'https://www.youtube-nocookie.com/embed/' + VIDEO_YT + '?rel=0';
+        document.getElementById('video-wrap').style.display = 'block';
+      }
 
     } catch (e) {
       clearTimeout(timeout);
