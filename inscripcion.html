@@ -354,6 +354,33 @@ label.email-label {
   text-decoration: none;
 }
 
+/* Aviso de spam: línea propia, destacada pero limpia */
+.success-spam {
+  display: inline-block;
+  margin: 16px 0 4px;
+  padding: 8px 16px;
+  background: var(--accent-subtle);
+  color: var(--accent);
+  border-radius: 100px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Texto de ayuda al final */
+.success-help {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--text-muted);
+  font-weight: 500;
+  line-height: 1.7;
+}
+
+/* Espacio entre párrafos del mensaje de éxito */
+.success-wrap .success-msg { margin-top: 8px; }
+.success-wrap .success-msg + .video-wrap { margin-top: 20px; }
+
 /* Video del mensaje de éxito */
 .video-wrap {
   display: none;
@@ -574,10 +601,11 @@ footer a:hover { color: var(--text-secondary); }
     <div class="success-title">¡Listo, ya tienes acceso!</div>
 
     <p class="success-msg">
-      Te enviamos el acceso completo a
-      <span class="success-email" id="email-confirmado"></span>,
-      <strong>recuerda revisar tu carpeta de Spam</strong>.
+      Te enviamos el acceso completo a<br>
+      <span class="success-email" id="email-confirmado"></span>
     </p>
+
+    <p class="success-spam">Recuerda revisar tu carpeta de Spam</p>
 
     <!-- VIDEO: cómo encontrar el correo (solo se muestra si pones el ID en VIDEO_YT) -->
     <div class="video-wrap" id="video-wrap">
@@ -595,7 +623,10 @@ footer a:hover { color: var(--text-secondary); }
     </div>
 
     <p class="success-msg">
-      Tienes <strong>5 días para explorar todo</strong> y decidir si el curso es para ti.<br>
+      Tienes <strong>5 días para explorar todo</strong> y decidir si el curso es para ti.
+    </p>
+
+    <p class="success-help">
       ¿Pasaron unos minutos y no llega? Escríbeme al
       <a class="success-link" href="https://wa.me/5214621579719">WhatsApp</a>.
     </p>
@@ -687,7 +718,7 @@ footer a:hover { color: var(--text-secondary); }
   const WEBHOOK_GS = 'https://script.google.com/macros/s/AKfycbxEbbDW-MwWJQSorzOfWovtWb4YPGWaLp2XTMFgNPCuMI1qoTQZVgWh_W14qOJ8QoK3_g/exec';
 
   /* ID del video de YouTube (lo que va después de v= en el link). Vacío = no se muestra video */
-  const VIDEO_YT = '';
+  const VIDEO_YT = '3hk43fo4Uy4';
 
   function getCookie(name) {
     const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
