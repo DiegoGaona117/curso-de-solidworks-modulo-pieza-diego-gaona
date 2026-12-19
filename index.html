@@ -1518,6 +1518,7 @@ function mostrarToastEstado(mensaje, icono = '🎉') {
 }
 
 let _revalidando = false;
+let tiempoPend = null;
 
 async function revalidarSesion() {
     if (_revalidando) return; // evita llamadas solapadas
@@ -1535,13 +1536,17 @@ async function revalidarSesion() {
             return;
         }
 
-        const url = WEBHOOK_URL
-            + '?action=checkEstado'
-            + '&email='  + encodeURIComponent(sesion.email)
-            + '&codigo=' + encodeURIComponent(sesion.codigo);
+        // reemplaza la construcción del url
+tiempoPend = (typeof tomarTiempo === 'function') ? tomarTiempo() : null;
+const url = WEBHOOK_URL
+    + '?action=checkEstado'
+    + '&email='  + encodeURIComponent(sesion.email)
+    + '&codigo=' + encodeURIComponent(sesion.codigo)
+    + (tiempoPend ? tiempoPend.params : '');
 
         const res  = await fetch(url);
         const data = await res.json();
+        if (tiempoPend) { tiempoPend.confirmar(); tiempoPend = null; }
 
         if (!data.ok) {
             // El correo ya no existe en el Sheet
@@ -1580,6 +1585,8 @@ async function revalidarSesion() {
             }
         }
     } catch (err) {
+        // dentro del catch (err), al inicio
+if (tiempoPend) { tiempoPend.devolver(); tiempoPend = null; }
         console.error('No se pudo revalidar sesión:', err);
     } finally {
         _revalidando = false;
