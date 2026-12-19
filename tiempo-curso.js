@@ -41,6 +41,9 @@
         if (document.visibilityState !== 'visible') return;
         if (ahora - ultimaActividad > INACTIVO_MAX_MS) return;
 
+        // Aún mostrando "Cargando tu progreso…": todavía no hay lección real en pantalla
+        if (document.querySelector('.cargando')) return;
+
         var l = lessons[currentIdx];
         if (!l || l.type === 'congrats') return;
         if (!sesionValida() && !isLessonFree(l)) return;   // está viendo el paywall
