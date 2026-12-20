@@ -725,6 +725,47 @@ footer a:hover { color: var(--text-secondary); }
     return match ? match[2] : '';
   }
 
+  /* ── ATRIBUCIÓN: guarda fbclid y UTM al llegar (último clic) ── */
+  function guardarAtribucion() {
+    try {
+      const q = new URLSearchParams(location.search);
+      const fbclid = q.get('fbclid');
+      const prev = JSON.parse(localStorage.getItem('dg_atrib') || '{}');
+      const nuevo = Object.assign({}, prev);
+
+      if (fbclid && fbclid !== prev.fbclid) {
+        nuevo.fbclid = fbclid;
+        nuevo.fbclid_ts = Date.now();          // momento del clic
+      }
+      ['utm_source', 'utm_campaign', 'utm_content'].forEach(function (k) {
+        const v = q.get(k);
+        if (v) nuevo[k] = v;
+      });
+      localStorage.setItem('dg_atrib', JSON.stringify(nuevo));
+    } catch (e) {}
+  }
+  guardarAtribucion();
+
+  /* Devuelve los datos de atribución listos para mandar con el registro */
+  function getAtribucion() {
+    let a = {};
+    try { a = JSON.parse(localStorage.getItem('dg_atrib') || '{}'); } catch (e) {}
+
+    // fbc: la cookie del píxel; si no existe (Safari, bloqueadores),
+    // se reconstruye con el fbclid guardado. Formato: fb.1.<ms del clic>.<fbclid>
+    let fbc = getCookie('_fbc');
+    if (!fbc && a.fbclid) fbc = 'fb.1.' + (a.fbclid_ts || Date.now()) + '.' + a.fbclid;
+
+    return {
+      fbc: fbc,
+      fbp: getCookie('_fbp'),
+      user_agent: navigator.userAgent,
+      utm_source: a.utm_source || '',
+      utm_campaign: a.utm_campaign || '',
+      utm_content: a.utm_content || ''
+    };
+  }
+
   /* ── TRACKING GAS — solo si ya visitó planos ── */
   async function trackPageView() {
     if (localStorage.getItem('fb_visita') !== 'ok') return;
@@ -802,12 +843,12 @@ footer a:hover { color: var(--text-secondary); }
       const res = await fetch(WEBHOOK, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+        body: JSON.stringify(Object.assign({
           email,
           event2: 'inscripcion',
           fuente: 'landing-acceso-gratuito',
           fecha: new Date().toISOString()
-        }),
+        }, getAtribucion())),
         signal: controller.signal
       });
 
