@@ -6,13 +6,19 @@
         (Oculta el aviso promocional, que es para quien aún no es alumno.)
      2. Mide el tiempo que pasa en el examen y lo suma a su lección
         (197 = Examen 1, 198 = Examen 2) en la hoja de alumnos.
+     3. Agrega el panel de comentarios (comentarios.js), con los comentarios
+        etiquetados con el examen desde el que se escriben.
+     4. Evita que las flechas ← → dentro de una caja de texto cambien de pregunta.
 
    Si no hay sesión (p. ej. alguien que solo compró el simulador en Hotmart),
    no toca nada: la página se ve y funciona exactamente como antes.
 
    USO — una línea antes de </body>, indicando la lección del módulo:
        <script src="examen-barra.js" data-leccion="197"></script>
-   Requiere tiempo-curso.js en la misma carpeta.
+   Opcionales:
+       data-titulo="Examen 1 — Simulador"   (por defecto usa el título de la página)
+       data-comentarios="no"                (para no mostrar el panel de comentarios)
+   Requiere tiempo-curso.js y comentarios.js en la misma carpeta.
    ═══════════════════════════════════════════════════════ */
 (function () {
     'use strict';
@@ -22,6 +28,8 @@
 
     var yo = document.currentScript;
     var LECCION_ID = parseInt(yo && yo.getAttribute('data-leccion'), 10);
+    var TITULO = ((yo && yo.getAttribute('data-titulo')) || document.title || 'Examen').trim();
+    var CON_COMENTARIOS = !(yo && yo.getAttribute('data-comentarios') === 'no');
 
     /* ── Sesión (misma lógica que las páginas del curso) ── */
     function leerSesion() {
@@ -53,7 +61,7 @@
     // Sin sesión válida: no se toca nada.
     if (!sesionOk()) return;
 
-    /* ── 1. Barra superior ── */
+    /* ── 1. Barra superior + ajustes de estilo ── */
     var css =
         '.course-bar{position:fixed;top:0;left:0;right:0;z-index:600;height:52px;background:#fff;' +
         'border-bottom:1px solid #dde0e6;display:flex;align-items:center;justify-content:space-between;' +
@@ -68,7 +76,10 @@
         '.course-bar-btn.principal{background:#0070c0;border-color:#0070c0;color:#fff;}' +
         '.course-bar-btn.principal:hover{background:#005a9e;border-color:#005a9e;}' +
         '@media(max-width:520px){.course-bar{padding:0 10px;}.course-bar-brand{display:none;}' +
-        '.course-bar-actions{width:100%;justify-content:space-between;}.course-bar-btn{flex:1;justify-content:center;}}';
+        '.course-bar-actions{width:100%;justify-content:space-between;}.course-bar-btn{flex:1;justify-content:center;}}' +
+        /* El panel de comentarios usa los colores del examen (claro) en lugar de los del curso (oscuro) */
+        '.cm-panel{--surface:#fff;--surface2:#f4f5f8;--bg:#f0f2f5;--text:#1a1a1a;--text-dim:#666;' +
+        '--border:#eaecf0;--border2:#dde0e6;--accent:#0070c0;--accent-dim:#e8f0fb;--topbar-h:52px;}';
 
     var estilo = document.createElement('style');
     estilo.textContent = css;
@@ -100,15 +111,34 @@
     if (promo) promo.style.display = 'none';
     document.body.style.paddingTop = '72px';
 
-    /* ── 2. Medición de tiempo (reutiliza tiempo-curso.js) ── */
-    if (isNaN(LECCION_ID)) return; // sin data-leccion no se mide, solo se muestra la barra
+    // La página del examen usa ← → para cambiar de pregunta; dentro de una caja de texto
+    // (respuesta o comentario) esas teclas deben mover el cursor, no cambiar de pregunta.
+    document.addEventListener('keydown', function (e) {
+        var t = e.target;
+        if (t && /^(INPUT|TEXTAREA)$/.test(t.tagName) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+            e.stopImmediatePropagation();
+        }
+    }, true);
 
-    // tiempo-curso.js espera estas variables globales, como en las páginas del curso
-    window.lessons      = [{ id: LECCION_ID, type: 'exam' }];
-    window.currentIdx   = 0;
-    window.sesionValida = sesionOk;
-    window.isLessonFree = function () { return false; };
-    window.WEBHOOK_URL  = WEBHOOK;
+    /* ── Variables globales que esperan tiempo-curso.js y comentarios.js ── */
+    window.WEBHOOK_URL = WEBHOOK;
+    window.MODULO_ID   = MODULO_ID;
+    if (!isNaN(LECCION_ID)) {
+        window.lessons      = [{ id: LECCION_ID, title: TITULO, type: 'exam' }];
+        window.currentIdx   = 0;
+        window.sesionValida = sesionOk;
+        window.isLessonFree = function () { return false; };
+    }
+
+    /* ── 3. Comentarios ── */
+    if (CON_COMENTARIOS) {
+        var cm = document.createElement('script');
+        cm.src = 'comentarios.js';
+        document.head.appendChild(cm);
+    }
+
+    /* ── 2. Medición de tiempo (reutiliza tiempo-curso.js) ── */
+    if (isNaN(LECCION_ID)) return; // sin data-leccion no se mide
 
     // En el curso el envío periódico lo hace revalidarSesion(); aquí lo hacemos cada 5 min
     function enviarTiempo() {
