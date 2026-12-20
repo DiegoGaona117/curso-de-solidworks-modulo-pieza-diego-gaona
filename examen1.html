@@ -13,7 +13,7 @@
   font-family: 'Source Sans 3', sans-serif;
   background: #f0f2f5;
   min-height: 100vh;
-  padding: 84px 16px 40px;  /* ← antes era: padding: 40px 16px; */
+  padding: 84px 16px 40px;
   color: #1a1a1a;
 }
 
@@ -592,7 +592,11 @@
   var TOTAL         = 13;
   var current       = 0;
   var currentImgUrl = '';
-  var originalHTML  = '';
+
+  /* Se guarda el HTML original ANTES de cualquier cambio, para que
+     "Reintentar examen" funcione aunque la página haya cargado
+     directamente en la pantalla de resultados. */
+  var originalHTML  = document.querySelector('.quiz-shell').innerHTML;
 
   var PREGUNTAS_RESULTADOS = [
     { num: 1,  tipo: 'opcion', key: 'cswa_examen1_p1_valor',  correcta: 'Recortada' },
@@ -991,6 +995,9 @@
 
   /* =============================================
      INICIO — lógica de estado al cargar
+     (corregido: si ya aprobó o ya finalizó, siempre se
+      muestra la pantalla de resultados; si falta el
+      snapshot, se recalcula con las respuestas guardadas)
   ============================================= */
   if (yaAgotado()) {
     document.querySelector('.quiz-shell').innerHTML =
@@ -998,14 +1005,12 @@
         '❌ Has agotado los ' + MAX_INTENTOS + ' intentos permitidos para este examen.' +
       '</div>';
 
-  } else if (yaFinalizado()) {
-    var snap = localStorage.getItem('cswa_examen1_snapshot');
-    if (snap) {
-      mostrarResultados(JSON.parse(snap));
-    }
+  } else if (yaFinalizado() || yaAprobado()) {
+    var snap = null;
+    try { snap = JSON.parse(localStorage.getItem('cswa_examen1_snapshot')); } catch (e) { snap = null; }
+    mostrarResultados(snap || calcularResultados());
 
   } else {
-     originalHTML = document.querySelector('.quiz-shell').innerHTML;
     renderQuestion(0);
   }
 
@@ -1027,6 +1032,6 @@
   });
 })();
 </script>
-<script src="examen-barra.js" data-leccion="197" data-comentarios="no"></script>
+<script src="examen-barra.js" data-leccion="197"></script>
 </body>
 </html>
