@@ -569,35 +569,7 @@ footer a:hover { color: var(--text-secondary); }
 
   <!-- FORM -->
   <div class="form-wrap" id="form-wrap" style="text-align:center">
-    <button id="btnGoogle">Continuar con Google</button>
-<script>
-const CLIENT_ID = "723335418763-8a72eqr3j5em6v6ldtbgebslbmmvurmc.apps.googleusercontent.com";
-const REDIRECT = location.origin + location.pathname;
-
-document.getElementById("btnGoogle").onclick = () => {
-  const nonce = crypto.randomUUID();
-  sessionStorage.setItem("nonce", nonce);
-  location.href = "https://accounts.google.com/o/oauth2/v2/auth?" +
-    new URLSearchParams({
-      client_id: CLIENT_ID,
-      redirect_uri: REDIRECT,
-      response_type: "id_token",
-      scope: "openid email profile",
-      prompt: "select_account",
-      nonce
-    });
-};
-
-const token = new URLSearchParams(location.hash.slice(1)).get("id_token");
-if (token) {
-  history.replaceState(null, "", REDIRECT);
-  const b64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-  const datos = JSON.parse(atob(b64));
-  if (datos.nonce === sessionStorage.getItem("nonce")) {
-    entrarConGoogle(token); // tu función actual
-  }
-}
-</script>
+    <div id="googleBtn" style="display:flex;justify-content:center;min-height:44px"></div>
     <p class="field-error" id="reg-error" role="alert"></p>
     <p class="sub" id="reg-estado" role="status"></p>
   </div>
