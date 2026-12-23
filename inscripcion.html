@@ -546,6 +546,7 @@ footer {
 footer a { color: var(--text-muted); text-decoration: none; }
 footer a:hover { color: var(--text-secondary); }
 </style>
+<script src="https://accounts.google.com/gsi/client" async></script>
 </head>
 <body>
 
@@ -563,73 +564,14 @@ footer a:hover { color: var(--text-secondary); }
   <div class="hero">
     <div class="eyebrow">Curso SolidWorks · 5 días gratis · Sin tarjeta</div>
     <h1>¿Empezando de cero y quieres certificarte?</h1>
-    <p class="sub">Pon tu correo y te mandamos acceso completo al curso por 5 días. Si no te convence, no pagas nada.</p>
+    <p class="sub">Entra con tu cuenta de Google y empieza ahora tus 5 días de acceso completo. Si no te convence, no pagas nada.</p>
   </div>
 
   <!-- FORM -->
-  <div class="form-wrap" id="form-wrap">
-    <!-- Label oculto: accesible para lectores de pantalla, invisible visualmente -->
-    <label for="email" class="sr-only">Correo de Gmail</label>
-    <div class="input-row">
-      <input
-        type="email"
-        id="email"
-        name="email"
-        class="email-input"
-        placeholder="tucorreo@gmail.com"
-        autocomplete="email"
-        inputmode="email"
-        aria-describedby="err-email"
-        aria-required="true"
-      >
-      <button class="btn" id="btn-enviar" type="button">
-        Quiero acceso →
-      </button>
-    </div>
-    <div class="field-error" id="err-email" role="alert">
-      Ingresa un correo @gmail.com válido.
-    </div>
-    <div class="form-note">
-      <span class="note-tag">Solo Gmail</span>
-      Acceso inmediato.
-    </div>
-  </div>
-
-  <!-- SUCCESS -->
-  <div class="success-wrap" id="success-wrap" role="status">
-    <div class="success-icon">✓</div>
-    <div class="success-title">¡Listo, ya tienes acceso!</div>
-
-    <p class="success-msg">
-      Te enviamos el acceso completo a<br>
-      <span class="success-email" id="email-confirmado"></span>
-    </p>
-
-    <p class="success-spam">Recuerda revisar tu carpeta de Spam</p>
-
-    <!-- VIDEO: cómo encontrar el correo (solo se muestra si pones el ID en VIDEO_YT) -->
-    <div class="video-wrap" id="video-wrap">
-      <div class="video-frame">
-        <iframe
-          id="video-iframe"
-          title="Cómo encontrar tu correo de acceso"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowfullscreen
-          loading="lazy"
-          referrerpolicy="strict-origin-when-cross-origin"
-        ></iframe>
-      </div>
-      <p class="video-caption">Mira cómo encontrar tu correo si no te llega a la bandeja principal</p>
-    </div>
-
-    <p class="success-msg">
-      Tienes <strong>5 días para explorar todo</strong> y decidir si el curso es para ti.
-    </p>
-
-    <p class="success-help">
-      ¿Pasaron unos minutos y no llega? Escríbeme al
-      <a class="success-link" href="https://wa.me/5214621579719">WhatsApp</a>.
-    </p>
+  <div class="form-wrap" id="form-wrap" style="text-align:center">
+    <div id="googleBtn" style="display:flex;justify-content:center;min-height:44px"></div>
+    <p class="field-error" id="reg-error" role="alert"></p>
+    <p class="sub" id="reg-estado" role="status"></p>
   </div>
 
   <!-- TRUST -->
@@ -804,91 +746,74 @@ footer a:hover { color: var(--text-secondary); }
     if (typeof fbq !== 'undefined') fbq('track', 'ViewContent'); // ← guardia agregada
   }
 
-  /* ── DOM ── */
-  const emailInput      = document.getElementById('email');
-  const btnEnviar       = document.getElementById('btn-enviar');
-  const errEmail        = document.getElementById('err-email');
-  const formWrap        = document.getElementById('form-wrap');
-  const successWrap     = document.getElementById('success-wrap');
-  const emailConfirmado = document.getElementById('email-confirmado');
+  /* ── REGISTRO CON GOOGLE ── */
+  const CLIENT_ID = '723335418763-8a72eqr3j5em6v6ldtbgebslbmmvurmc.apps.googleusercontent.com';
+  const caja      = document.getElementById('googleBtn');
+  const regError  = document.getElementById('reg-error');
+  const regEstado = document.getElementById('reg-estado');
 
-  /* ── VALIDACIÓN ── */
-  function validarGmail(email) {
-    return /^[a-zA-Z0-9._%+\-]+@gmail\.com$/.test(email.trim());
-  }
+  function mostrarError(t) { regError.textContent = t; regError.style.display = t ? 'block' : 'none'; }
 
-  function setError(show) {
-    emailInput.classList.toggle('error', show);
-    errEmail.style.display = show ? 'block' : 'none';
-  }
-
-  /* ── ENVÍO ── */
-  async function enviar() {
-    const email = emailInput.value.trim();
-
-    if (!validarGmail(email)) {
-      setError(true);
-      emailInput.focus();
-      return;
+  // Facebook e Instagram no dejan entrar con Google: hay que abrir el navegador
+  function avisoNavegador() {
+    const a = document.createElement('a');
+    a.className = 'btn';
+    a.style.cssText = 'display:block;text-decoration:none';
+    if (/Android/i.test(navigator.userAgent)) {
+      a.textContent = 'Abrir en Chrome para registrarme';
+      a.href = 'intent://' + location.href.replace(/^https?:\/\//, '') +
+               '#Intent;scheme=https;package=com.android.chrome;end';
+    } else {
+      a.textContent = 'Copiar enlace';
+      a.href = '#';
+      a.onclick = function (e) {
+        e.preventDefault();
+        navigator.clipboard.writeText(location.href)
+          .then(() => { a.textContent = 'Enlace copiado. Pégalo en Safari'; });
+      };
+      regEstado.textContent = 'Toca los tres puntos y elige abrir en el navegador, o copia el enlace y pégalo en Safari.';
     }
+    caja.appendChild(a);
+  }
 
-    setError(false);
-    btnEnviar.disabled = true;
-    btnEnviar.innerHTML = '<span class="spinner"></span>Enviando...';
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
-
+  async function registrar(respuesta) {
+    mostrarError('');
+    regEstado.textContent = 'Activando tu acceso…';
     try {
-      const res = await fetch(WEBHOOK, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.assign({
-          email,
-          event2: 'inscripcion',
-          fuente: 'landing-acceso-gratuito',
-          fecha: new Date().toISOString()
-        }, getAtribucion())),
-        signal: controller.signal
-      });
+      const params = new URLSearchParams({ action: 'registroGoogle', credential: respuesta.credential });
+      const data = await (await fetch(WEBHOOK_GS + '?' + params)).json();
+      if (!data.ok) { regEstado.textContent = ''; return mostrarError(data.mensaje || 'No se pudo registrar.'); }
 
-      clearTimeout(timeout);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      localStorage.setItem('dg_sesion', JSON.stringify({
+        email: data.email, estado: data.estado, codigo: data.codigo,
+        expira: Date.now() + 30 * 24 * 60 * 60 * 1000
+      }));
 
-      if (typeof fbq !== 'undefined') fbq('track', 'Lead');
-
-      emailConfirmado.textContent = email;
-      formWrap.style.display    = 'none';
-      successWrap.style.display = 'block';
-
-      /* Video: se carga solo ahora, no al abrir la página */
-      if (VIDEO_YT) {
-        document.getElementById('video-iframe').src =
-          'https://www.youtube-nocookie.com/embed/' + VIDEO_YT + '?rel=0';
-        document.getElementById('video-wrap').style.display = 'block';
+      // Solo los nuevos cuentan como Lead y se mandan a Make (atribución)
+      if (data.nuevo) {
+        if (typeof fbq !== 'undefined') fbq('track', 'Lead');
+        await fetch(WEBHOOK, {
+          method: 'POST', keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.assign({
+            email: data.email, event2: 'inscripcion',
+            fuente: 'landing-acceso-gratuito', fecha: new Date().toISOString()
+          }, getAtribucion()))
+        }).catch(() => {});
       }
-
+      location.href = 'mis-cursos.html';
     } catch (e) {
-      clearTimeout(timeout);
-      btnEnviar.disabled = false;
-      btnEnviar.innerHTML = 'Quiero acceso →';
-
-      const msg = e.name === 'AbortError'
-        ? 'La solicitud tardó demasiado. Intenta de nuevo.'
-        : 'Hubo un error. Intenta de nuevo o escríbeme al WhatsApp.';
-      alert(msg);
+      regEstado.textContent = '';
+      mostrarError('No se pudo conectar. Intenta de nuevo.');
     }
   }
 
-  /* ── EVENTOS ── */
-  btnEnviar.addEventListener('click', enviar);
-
-  emailInput.addEventListener('input', function () {
-    if (validarGmail(this.value.trim())) setError(false);
-  });
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') enviar();
+  window.addEventListener('load', () => {
+    if (new URLSearchParams(location.search).get('cupon')) return;
+    if (/FBAN|FBAV|Instagram/i.test(navigator.userAgent)) return avisoNavegador();
+    if (!window.google) return mostrarError('No cargó el botón de Google. Recarga la página.');
+    google.accounts.id.initialize({ client_id: CLIENT_ID, callback: registrar });
+    google.accounts.id.renderButton(caja, { theme: 'filled_blue', size: 'large', text: 'continue_with', width: 280 });
   });
 </script>
 <!-- ============================================================
